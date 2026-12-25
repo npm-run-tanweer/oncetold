@@ -1,0 +1,39 @@
+import { websitePages } from "@/configuration/website-pages";
+
+export const callsToAction = {
+  createAccount: {
+    label: "Create your account",
+    shortLabel: "Get started",
+    address: websitePages.signIn,
+  },
+  signIn: {
+    label: "Sign in",
+    address: websitePages.signIn,
+  },
+} as const;
+
+export const frameTexts = {
+  openMenu: "Open the menu",
+  closeMenu: "Close the menu",
+  menuTitle: "Menu",
+  menuNavigation: "All pages",
+  mainNavigation: "Main pages",
+  skipToContent: "Skip to the content",
+  nextPage: "Next",
+  footerNavigation: "Footer",
+  footerColumns: {
+    product: "Product",
+    developers: "Developers",
+    guides: "Setup guides",
+  },
+  independence:
+    "Claude, ChatGPT, Gemini, Grok, Claude Code and Codex belong to their companies. Oncetold is independent of them.",
+} as const;
+
+/** The links that also fit into the bar on wide screens. */
+export const BAR_PAGES = [
+  "howItWorks",
+  "assistants",
+  "documentation",
+  "trust",
+] as const;
