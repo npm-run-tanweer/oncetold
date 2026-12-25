@@ -1,9 +1,5 @@
-import type { Selectable } from "kysely";
-
-export interface LookAlikesTable {
+export interface LookAlikeRow {
   newId: string;
   oldId: string;
   keptAt: Date | null;
 }
-
-export type LookAlikeRow = Selectable<LookAlikesTable>;

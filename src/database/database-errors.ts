@@ -1,13 +1,16 @@
-import { DatabaseError } from "pg";
+import { MongoServerError } from "mongodb";
 
-const REPEATED_VALUE = "23505";
+const DUPLICATE_KEY_CODE = 11_000;
 
-/** True when a unique index refused a row. */
+/**
+ * MongoDB throws error code 11000 when a unique index
+ * refuses a duplicate value.
+ */
 export function isRepeatedValueError(
   error: unknown,
-): error is DatabaseError {
+): boolean {
   return (
-    error instanceof DatabaseError &&
-    error.code === REPEATED_VALUE
+    error instanceof MongoServerError &&
+    error.code === DUPLICATE_KEY_CODE
   );
 }

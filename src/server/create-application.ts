@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { csrf } from "hono/csrf";
 import { requestId } from "hono/request-id";
-import type { Pool } from "pg";
+import type { Db } from "mongodb";
 
 import { ApplicationError } from "@/common/application-error";
 import type {
@@ -32,15 +32,15 @@ import { requirePerson } from "./http/require-person";
 export function createApplication({
   environment,
   gateway,
-  signInPool,
+  database,
   emailSender,
 }: {
   environment: Environment;
   gateway: DatabaseGateway;
-  signInPool: Pool;
+  database: Db;
   emailSender: EmailSender;
 }) {
-  const modules = createModules({ gateway, signInPool });
+  const modules = createModules({ gateway, database });
   const usageLimits = createUsageLimitsModule();
   const serviceStatus = createServiceStatusModule({
     gateway,
@@ -48,19 +48,19 @@ export function createApplication({
   const authentication = createAuthenticationModule({
     ...modules,
     environment,
-    signInPool,
+    database,
     emailSender,
     usageLimits,
   });
   const approvals = createApprovalsModule({
     ...modules,
     environment,
-    signInPool,
+    database,
     authentication,
   });
   const accounts = createAccountsModule({
     ...modules,
-    signInPool,
+    database,
     authentication,
   });
   const connector = createConnectorModule({

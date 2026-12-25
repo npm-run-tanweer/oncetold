@@ -8,6 +8,10 @@ import {
 } from "vitest";
 
 import {
+  COLLECTION_NAMES,
+  type ActivityDocument,
+} from "@/database/collections";
+import {
   createModules,
   type Modules,
 } from "@/server/create-modules";
@@ -35,8 +39,8 @@ beforeAll(async () => {
 afterAll(() => database.close());
 
 beforeEach(async () => {
-  await removeContent(database.owner);
-  await addSampleContent(database.owner);
+  await removeContent(database.database);
+  await addSampleContent(database.database);
 });
 
 async function saveWithClaude(): Promise<void> {
@@ -90,10 +94,24 @@ describe("the activity list", () => {
   });
 
   it("comes in pages without gaps", async () => {
-    await database.owner.query(
-      `insert into content.activity (person_id, source_label, action, item_count, outcome)
-       select 'u_ana', 'Claude', 'read', number, 'ok' from generate_series(1, 60) as number`,
-    );
+    await database.database
+      .collection<ActivityDocument>(
+        COLLECTION_NAMES.activity,
+      )
+      .insertMany(
+        Array.from({ length: 60 }, (_, index) => ({
+          _id: String(index + 1),
+          sequence: index + 1,
+          at: new Date(),
+          personId: "u_ana",
+          spaceId: null,
+          projectId: null,
+          sourceLabel: "Claude",
+          action: "read" as const,
+          itemCount: index + 1,
+          outcome: "ok" as const,
+        })),
+      );
     const { activityService } = modules.activity;
     const firstPage = await activityService.listActivity(
       ANA.personId,
@@ -115,12 +133,28 @@ describe("the activity list", () => {
   });
 
   it("counts days in the person's time zone", async () => {
-    // 20:00 in London is already tomorrow in India.
-    await database.owner.query(
-      `insert into content.activity (person_id, source_label, action, item_count, outcome, at)
-       values ('u_ana', 'Claude', 'saved', 3, 'ok',
-         date_trunc('day', now() at time zone 'UTC') at time zone 'UTC' - interval '4 hours')`,
+    const now = new Date();
+    const utcMidnight = Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate(),
     );
+    await database.database
+      .collection<ActivityDocument>(
+        COLLECTION_NAMES.activity,
+      )
+      .insertOne({
+        _id: "1",
+        sequence: 1,
+        personId: "u_ana",
+        sourceLabel: "Claude",
+        action: "saved",
+        itemCount: 3,
+        outcome: "ok",
+        spaceId: null,
+        projectId: null,
+        at: new Date(utcMidnight - 4 * 60 * 60 * 1000),
+      });
     const [day] =
       await modules.activity.activityService.listDailyActivity(
         ANA.personId,
@@ -196,7 +230,6 @@ describe("the setup test", () => {
       );
     await readWithGrok();
     await saveWithClaude();
-    // Claude reading its own fact proves nothing yet.
     await modules.summaries.summariesService.readSummary(
       CLAUDE,
       { project: "Court App" },

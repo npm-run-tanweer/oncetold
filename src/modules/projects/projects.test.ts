@@ -34,8 +34,8 @@ beforeAll(async () => {
 afterAll(() => database.close());
 
 beforeEach(async () => {
-  await removeContent(database.owner);
-  await addSampleContent(database.owner);
+  await removeContent(database.database);
+  await addSampleContent(database.database);
 });
 
 async function createProject(
@@ -314,10 +314,11 @@ describe("changing a project", () => {
       "s_home",
     );
 
-    const rows = await database.owner.query(
-      "select space_id from content.facts where project_id = 'p_app'",
-    );
-    expect(rows.rows).toEqual([{ space_id: "s_home" }]);
+    const rows = await database.database
+      .collection<{ spaceId: string }>("facts")
+      .find({ projectId: "p_app" })
+      .toArray();
+    expect(rows.map((r) => r.spaceId)).toEqual(["s_home"]);
     expect(
       await resolveName("Court App", "read", "Personal"),
     ).toBe("Court App");

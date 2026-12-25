@@ -19,7 +19,7 @@ export function cleanText(text: string): string {
     .trim();
 }
 
-/** Counts the way Postgres does: one emoji is not two. */
+/** Counts Unicode code points: one emoji is not two. */
 export function countCharacters(text: string): number {
   return [...text].length;
 }

@@ -1,7 +1,7 @@
 import { readEnvironment } from "@/configuration/environment";
-import { createDatabase } from "@/database/create-database";
+import { createMongoConnection } from "@/database/create-database";
 import { DatabaseGateway } from "@/database/database-gateway";
-import { openPool } from "@/database/open-pool";
+import { ensureIndexes } from "@/database/ensure-indexes";
 import { createEmailSender } from "@/modules/authentication/services/create-email-sender";
 
 import {
@@ -11,25 +11,14 @@ import {
 
 type Services = Parameters<typeof createApplication>[0];
 
-/**
- * Next.js loads this file more than once. What must exist
- * only once is therefore kept on the global object.
- */
 const store = globalThis as typeof globalThis & {
   oncetoldServices?: Services | undefined;
   oncetoldApplication?: Application | undefined;
+  oncetoldIndexesReady?: Promise<void> | undefined;
 };
 
 if (process.env.NODE_ENV === "development") {
-  // Picks up changed code and settings, and keeps the open
-  // connections.
   store.oncetoldApplication = undefined;
-  if (store.oncetoldServices) {
-    store.oncetoldServices = {
-      ...store.oncetoldServices,
-      environment: readEnvironment(),
-    };
-  }
 }
 
 export function getApplication(): Application {
@@ -42,17 +31,17 @@ export function getApplication(): Application {
 
 function openServices(): Services {
   const environment = readEnvironment();
-  const { databaseUrls } = environment;
+  const { client, database } = createMongoConnection(
+    environment.mongodb.uri,
+    environment.mongodb.databaseName,
+  );
+  store.oncetoldIndexesReady ??= ensureIndexes(
+    database,
+  ).catch(() => {});
   return {
     environment,
-    gateway: new DatabaseGateway(
-      createDatabase(databaseUrls.website),
-      createDatabase(databaseUrls.connector),
-    ),
-    signInPool: openPool({
-      connectionString: databaseUrls.signIn,
-      options: "-c search_path=auth",
-    }),
+    gateway: new DatabaseGateway(client, database),
+    database,
     emailSender: createEmailSender(environment),
   };
 }

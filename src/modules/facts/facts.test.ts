@@ -41,8 +41,8 @@ beforeAll(async () => {
 afterAll(() => database.close());
 
 beforeEach(async () => {
-  await removeContent(database.owner);
-  await addSampleContent(database.owner);
+  await removeContent(database.database);
+  await addSampleContent(database.database);
 });
 
 function decision(
@@ -90,60 +90,68 @@ async function saveOne(
 async function readFacts(
   projectId = "p_app",
 ): Promise<string[]> {
-  const rows = await database.owner.query<{
-    line: string;
-  }>(
-    `select body || coalesce(' [' || ended_reason || ']', '')
-            || case when pinned then ' *' else '' end as line
-       from content.facts
-      where project_id = $1
-      order by created_at, id`,
-    [projectId],
+  const rows = await database.database
+    .collection<{
+      _id: string;
+      body: string;
+      endedReason: string | null;
+      pinned: boolean;
+      createdAt: Date;
+    }>("facts")
+    .find({ projectId })
+    .sort({ createdAt: 1, _id: 1 })
+    .toArray();
+  return rows.map(
+    (row) =>
+      `${row.body}${row.endedReason ? ` [${row.endedReason}]` : ""}${row.pinned ? " *" : ""}`,
   );
-  return rows.rows.map((row) => row.line);
 }
 
 async function readActivity(): Promise<string[]> {
-  const rows = await database.owner.query<{
-    line: string;
-  }>(
-    `select concat_ws(' ', source_label, action, outcome, item_count) as line
-       from content.activity order by id`,
+  const rows = await database.database
+    .collection<{
+      sourceLabel: string;
+      action: string;
+      outcome: string;
+      itemCount: number;
+    }>("activity")
+    .find()
+    .sort({ sequence: 1 })
+    .toArray();
+  return rows.map(
+    (row) =>
+      `${row.sourceLabel} ${row.action} ${row.outcome} ${row.itemCount}`,
   );
-  return rows.rows.map((row) => row.line);
 }
 
 describe("saving facts", () => {
   it("stores a fact with its source", async () => {
     const result = await saveOne(
-      " The database is\nPostgres. ",
+      " The database is\nMongoDB. ",
     );
 
     expect(result).toMatchObject({
       status: "saved",
       replacedFactIds: [],
     });
-    const rows = await database.owner.query(
-      "select body, saved_by, saved_via, source_label from content.facts where id = $1",
-      [result.factId],
-    );
-    expect(rows.rows).toEqual([
-      {
-        body: "The database is Postgres.",
-        saved_by: "u_ana",
-        saved_via: "c_claude",
-        source_label: "Claude",
-      },
-    ]);
+    const doc = await database.database
+      .collection("facts")
+      .findOne({ _id: result.factId as never });
+    expect(doc).toMatchObject({
+      body: "The database is MongoDB.",
+      savedBy: "u_ana",
+      savedVia: "c_claude",
+      sourceLabel: "Claude",
+    });
     expect(await readActivity()).toEqual([
       "Claude saved ok 1",
     ]);
   });
 
   it("stores the same fact once", async () => {
-    const first = await saveOne("The database is Postgres");
+    const first = await saveOne("The database is MongoDB");
     const second = await saveOne(
-      "the database is postgres.",
+      "the database is mongodb.",
     );
 
     expect(second).toMatchObject({
@@ -155,7 +163,7 @@ describe("saving facts", () => {
   it("stores it once when two assistants send it at the same moment", async () => {
     const outcomes = await Promise.all(
       Array.from({ length: 6 }, () =>
-        saveOne("The database is Postgres"),
+        saveOne("The database is MongoDB"),
       ),
     );
 
@@ -292,7 +300,7 @@ describe("saving facts", () => {
         kind: "status",
         isAboutPerson: true,
       },
-      decision("The database is Postgres"),
+      decision("The database is MongoDB"),
     ]);
 
     expect(outcome).toMatchObject({
@@ -342,17 +350,14 @@ describe("saving facts", () => {
       );
 
     const { factId } = readResult(outcome);
-    const rows = await database.owner.query(
-      "select space_id, project_id, about_person from content.facts where id = $1",
-      [factId],
-    );
-    expect(rows.rows).toEqual([
-      {
-        space_id: "s_work",
-        project_id: null,
-        about_person: "u_ana",
-      },
-    ]);
+    const doc = await database.database
+      .collection("facts")
+      .findOne({ _id: factId as never });
+    expect(doc).toMatchObject({
+      spaceId: "s_work",
+      projectId: null,
+      aboutPerson: "u_ana",
+    });
   });
 
   it("asks when the project isn't clear, and saves nothing", async () => {
@@ -360,7 +365,7 @@ describe("saving facts", () => {
       const outcome =
         await modules.facts.factSavingService.saveFacts(
           CLAUDE,
-          { project, facts: [decision("Uses Postgres")] },
+          { project, facts: [decision("Uses MongoDB")] },
         );
       expect(outcome).toMatchObject({
         status: "needs_choice",
@@ -394,7 +399,7 @@ describe("saving facts", () => {
 
   it("refuses a connection that may only read", async () => {
     const outcome = await save(
-      [decision("Uses Postgres")],
+      [decision("Uses MongoDB")],
       GROK,
     );
 
@@ -406,11 +411,31 @@ describe("saving facts", () => {
   });
 
   it("refuses a full space", async () => {
-    await database.owner.query(
-      `insert into content.facts (id, space_id, project_id, kind, body, body_key, words, source_label)
-       select 'f_' || number, 's_work', 'p_app', 'status', 'Fact ' || number, 'fact ' || number, '{fact}', 'Claude'
-         from generate_series(1, 19998) as number`,
-    );
+    await database.database
+      .collection("facts")
+      .insertMany(
+        Array.from({ length: 19_998 }, (_, index) => ({
+          _id: `f_${index + 1}` as never,
+          spaceId: "s_work",
+          subjectKey: "project:p_app",
+          projectId: "p_app",
+          aboutPerson: null,
+          kind: "status",
+          body: `Fact ${index + 1}`,
+          bodyKey: `fact ${index + 1}`,
+          words: ["fact"],
+          pinned: false,
+          savedBy: "u_ana",
+          savedVia: "c_claude",
+          sourceLabel: "Claude",
+          createdAt: new Date(),
+          endedAt: null,
+          endedReason: null,
+          replacedBy: null,
+          endedBy: null,
+          endedLabel: null,
+        })),
+      );
 
     expect(
       await save([decision("The last one")]),
@@ -944,7 +969,7 @@ describe("moving and merging", () => {
           name: "Tennis Shop",
           description: "",
           nicknames: ["Shop"],
-          facts: [decision("The database is Postgres")],
+          facts: [decision("The database is MongoDB")],
           isSimilarAllowed: true,
         },
       );
@@ -968,14 +993,14 @@ describe("moving and merging", () => {
     expect((await readFacts(shopId)).toSorted()).toEqual([
       "Launch is in June",
       "Launch is on 15 March 2027 [replaced]",
-      "The database is Postgres",
+      "The database is MongoDB",
     ]);
   });
 
   it("keeps one fact and both histories when both say the same", async () => {
     const shopId = await createShop();
     const old = await saveOne("The database is MySQL");
-    const same = await saveOne("The database is Postgres", [
+    const same = await saveOne("The database is MongoDB", [
       old.factId,
     ]);
     await modules.facts.factsService.setPinned(
@@ -990,14 +1015,14 @@ describe("moving and merging", () => {
     );
 
     expect(await readFacts(shopId)).toEqual([
-      "The database is Postgres *",
+      "The database is MongoDB *",
       "The database is MySQL [replaced]",
     ]);
   });
 
   it("merges two projects without losing a fact", async () => {
     const shopId = await createShop();
-    await saveOne("The database is Postgres");
+    await saveOne("The database is MongoDB");
     const project =
       await modules.facts.factMovingService.mergeProjects(
         ANA.personId,

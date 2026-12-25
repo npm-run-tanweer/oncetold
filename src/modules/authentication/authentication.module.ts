@@ -1,4 +1,4 @@
-import type { Pool } from "pg";
+import type { Db } from "mongodb";
 
 import type { Environment } from "@/configuration/environment";
 import { servicePaths } from "@/configuration/service-paths";
@@ -15,13 +15,13 @@ import type { EmailSender } from "./types/authentication.types";
 
 export function createAuthenticationModule({
   environment,
-  signInPool,
+  database,
   emailSender,
   spaces,
   usageLimits,
 }: {
   environment: Environment;
-  signInPool: Pool;
+  database: Db;
   emailSender: EmailSender;
   spaces: SpacesModule;
   usageLimits: UsageLimitsModule;
@@ -29,7 +29,7 @@ export function createAuthenticationModule({
   const approvalContext = new ApprovalContext();
   const authentication = createAuthentication({
     environment,
-    signInPool,
+    database,
     emailSender,
     approvalContext,
     usageLimitsService: usageLimits.usageLimitsService,
@@ -37,12 +37,11 @@ export function createAuthenticationModule({
       spaces.spacesService.createFirstSpace(personId),
   });
   const signInRecords = new SignInRecordsRepository(
-    signInPool,
+    database,
   );
   return {
     authentication,
     approvalContext,
-    /** How access tokens name the service that made them. */
     issuer: `${environment.applicationUrl}${servicePaths.authentication}`,
     sessionsService: new SessionsService(authentication),
     removeExpiredRecords: () =>

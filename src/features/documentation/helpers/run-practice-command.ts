@@ -34,7 +34,7 @@ export const PRACTICE_FACTS: PracticeFact[] = [
   {
     id: "f_6khhcp2n",
     kind: "decision",
-    text: "The database is Postgres, because the team knows SQL.",
+    text: "The database is MongoDB, because our data fits documents cleanly.",
     source: "Website, 3 Dec 2026",
   },
   {

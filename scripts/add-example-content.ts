@@ -1,15 +1,20 @@
 /**
- * Fills an account on this computer with a made-up example,
- * to see the website with something on it:
+ * Fills an account on this computer with a made-up example:
  *
  *   bun run example you@example.com
  *
  * The person has to have signed in once.
  */
-import { Pool } from "pg";
-
 import { readEnvironment } from "@/configuration/environment";
-import { createDatabase } from "@/database/create-database";
+import {
+  COLLECTION_NAMES,
+  type ActivityDocument,
+  type ConnectionDocument,
+  type ConnectionSpaceDocument,
+  type FactDocument,
+  type ProjectDocument,
+} from "@/database/collections";
+import { connectMongo } from "@/database/create-database";
 import { DatabaseGateway } from "@/database/database-gateway";
 import type { FactKind } from "@/modules/facts/types/facts.types";
 import { createModules } from "@/server/create-modules";
@@ -17,10 +22,10 @@ import { createModules } from "@/server/create-modules";
 import { loadEnvironmentFile } from "./environment-file";
 import {
   exampleConnections,
+  examplePersonFacts,
   exampleProjects,
   exampleReadings,
   type ExampleFact,
-  examplePersonFacts,
 } from "./example-content";
 
 loadEnvironmentFile();
@@ -37,17 +42,12 @@ if (!email) {
   );
 }
 
-const owner = new Pool({
-  connectionString: process.env.DATABASE_OWNER_URL,
-});
-const gateway = new DatabaseGateway(
-  createDatabase(environment.databaseUrls.website),
-  createDatabase(environment.databaseUrls.connector),
+const { client, database } = await connectMongo(
+  environment.mongodb.uri,
+  environment.mongodb.databaseName,
 );
-const modules = createModules({
-  gateway,
-  signInPool: owner,
-});
+const gateway = new DatabaseGateway(client, database);
+const modules = createModules({ gateway, database });
 
 try {
   const personId = await findPerson(email);
@@ -80,30 +80,26 @@ try {
     );
   }
   await addReadings(personId);
-  await sortActivity(personId);
   process.stdout.write(
     `The example is in the account of ${email}.\n`,
   );
 } finally {
   await gateway.close();
-  await owner.end();
 }
 
-async function findPerson(address: string) {
-  const { rows } = await owner.query<{ id: string }>(
-    `select id from auth."user" where email = $1`,
-    [address],
-  );
-  const person = rows[0];
-  if (!person) {
+async function findPerson(address: string): Promise<string> {
+  const user = await database
+    .collection<{ id?: string; _id?: unknown }>("user")
+    .findOne({ email: address });
+  const id = user?.id ?? (user?._id ? String(user._id) : null);
+  if (!id) {
     throw new Error(
       `There is no account for ${address}. Sign in on the website first.`,
     );
   }
-  return person.id;
+  return id;
 }
 
-/** Spaces by name. The first one is there already. */
 async function createSpaces(personId: string) {
   const { spacesService } = modules.spaces;
   const existing = await spacesService.listSpaces(personId);
@@ -139,32 +135,51 @@ async function createConnections(
   personId: string,
   spaceIds: Map<string, string>,
 ) {
+  const connectionsCol =
+    database.collection<ConnectionDocument>(
+      COLLECTION_NAMES.connections,
+    );
+  const spacesCol =
+    database.collection<ConnectionSpaceDocument>(
+      COLLECTION_NAMES.connectionSpaces,
+    );
   for (const connection of exampleConnections) {
     const id = createConnectionId(
       personId,
       connection.label,
     );
-    await owner.query(
-      `insert into content.connections
-         (id, person_id, kind, label, created_at, last_used_at)
-       values ($1, $2, 'assistant', $3, $4, $5)
-       on conflict (id) do nothing`,
-      [
-        id,
-        personId,
-        connection.label,
-        createMoment(connection.daysAgo),
-        createMoment(0),
-      ],
+    await connectionsCol.updateOne(
+      { _id: id },
+      {
+        $setOnInsert: {
+          _id: id,
+          personId,
+          kind: "assistant",
+          label: connection.label,
+          clientId: null,
+          keyHash: null,
+          createdAt: createMoment(connection.daysAgo),
+          lastUsedAt: createMoment(0),
+        },
+      },
+      { upsert: true },
     );
     for (const {
       space,
       isOpenForSaving,
     } of connection.spaces) {
-      await owner.query(
-        `insert into content.connection_spaces
-         values ($1, $2, $3) on conflict do nothing`,
-        [id, readSpaceId(spaceIds, space), isOpenForSaving],
+      const spaceId = readSpaceId(spaceIds, space);
+      await spacesCol.updateOne(
+        { _id: `${id}:${spaceId}` },
+        {
+          $setOnInsert: {
+            _id: `${id}:${spaceId}`,
+            connectionId: id,
+            spaceId,
+            canSave: isOpenForSaving,
+          },
+        },
+        { upsert: true },
       );
     }
   }
@@ -177,15 +192,14 @@ function createConnectionId(
   return `example-${label}-${personId}`;
 }
 
-/**
- * Saves through the same service as the assistants do, and
- * then sets the dates back.
- */
 async function saveFacts(
   personId: string,
   place: { project: string } | { space: string },
   facts: (ExampleFact & { isAboutPerson?: boolean })[],
 ) {
+  const factsCol = database.collection<FactDocument>(
+    COLLECTION_NAMES.facts,
+  );
   const savedIds = new Map<string, string>();
   for (const fact of facts) {
     const replacedId = savedIds.get(fact.replaces ?? "");
@@ -222,64 +236,61 @@ async function saveFacts(
     savedIds.set(fact.text, result.factId);
     if (result.status === "already_known") continue;
     const moment = createMoment(fact.daysAgo);
-    await owner.query(
-      `update content.facts
-          set created_at = $2, pinned = $3 where id = $1`,
-      [result.factId, moment, fact.isPinned === true],
+    await factsCol.updateOne(
+      { _id: result.factId },
+      {
+        $set: {
+          createdAt: moment,
+          pinned: fact.isPinned === true,
+        },
+      },
     );
     if (replacedId) {
-      await owner.query(
-        `update content.facts set ended_at = $2 where id = $1`,
-        [replacedId, moment],
+      await factsCol.updateOne(
+        { _id: replacedId },
+        { $set: { endedAt: moment } },
       );
     }
-    await owner.query(
-      `update content.activity set at = $1
-        where id = (select max(id) from content.activity
-                     where person_id = $2)`,
-      [moment, personId],
-    );
   }
 }
 
-/** What the assistants have looked up in the last weeks. */
 async function addReadings(personId: string) {
+  const projects = await database
+    .collection<ProjectDocument>(COLLECTION_NAMES.projects)
+    .find({ mergedInto: null })
+    .toArray();
+  const activityCol =
+    database.collection<ActivityDocument>(
+      COLLECTION_NAMES.activity,
+    );
   for (const [daysAgo, sources] of exampleReadings) {
     for (const source of sources) {
-      await owner.query(
-        `insert into content.activity
-           (at, person_id, space_id, project_id, source_label, action, item_count, outcome)
-         select $1, $2, projects.space_id, projects.id, $3, 'read', 6, 'ok'
-           from content.projects
-           join content.connection_spaces as access
-             on access.space_id = projects.space_id
-           join content.connections
-             on connections.id = access.connection_id
-          where connections.person_id = $2
-            and connections.label = $3
-          order by random() limit 1`,
-        [
-          createMoment(daysAgo + Math.random() / 3),
-          personId,
-          source,
-        ],
+      const project =
+        projects[
+          Math.floor(Math.random() * projects.length)
+        ];
+      if (!project) continue;
+      await gateway.runAs(
+        { kind: "person", personId },
+        async (transaction) => {
+          const sequence =
+            await transaction.nextSequence("activity");
+          await activityCol.insertOne({
+            _id: String(sequence),
+            sequence,
+            at: createMoment(daysAgo + Math.random() / 3),
+            personId,
+            spaceId: project.spaceId,
+            projectId: project._id,
+            sourceLabel: source,
+            action: "read",
+            itemCount: 6,
+            outcome: "ok",
+          });
+        },
       );
     }
   }
-}
-
-/** The website lists activity by id, the newest first. */
-async function sortActivity(personId: string) {
-  await owner.query(
-    `with sorted as (
-       delete from content.activity where person_id = $1 returning *
-     )
-     insert into content.activity
-       (at, person_id, space_id, project_id, source_label, action, item_count, outcome)
-     select at, person_id, space_id, project_id, source_label, action, item_count, outcome
-       from sorted order by at`,
-    [personId],
-  );
 }
 
 function createMoment(daysAgo: number): Date {

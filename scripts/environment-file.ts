@@ -11,12 +11,10 @@ const ENVIRONMENT_FILE = path.join(
   process.cwd(),
   ".env.local",
 );
-const LOCAL_DATABASE_PORT = 54_329;
-const LOCAL_DATABASE_NAME = "oncetold";
 
 /**
- * Writes the settings for this computer, with new random
- * secrets. An existing file is never changed.
+ * Writes the settings for this computer, with a fresh
+ * random signing secret. An existing file is never changed.
  */
 export function createEnvironmentFile():
   "created" | "already_there" {
@@ -30,13 +28,11 @@ export function createEnvironmentFile():
       "# Made by bun run setup. .env.example explains each one.",
       "APPLICATION_URL=http://localhost:3000",
       `AUTHENTICATION_SECRET=${createSecret()}`,
-      `DATABASE_OWNER_URL=${createDatabaseUrl("postgres")}`,
-      `DATABASE_WEBSITE_URL=${createDatabaseUrl("website")}`,
-      `DATABASE_CONNECTOR_URL=${createDatabaseUrl("connector")}`,
-      `DATABASE_SIGN_IN_URL=${createDatabaseUrl("sign_in")}`,
-      "LOCAL_DATABASE_FOLDER=.local/postgres",
+      "MONGODB_URI=mongodb://127.0.0.1:27017/oncetold",
+      "MONGODB_DATABASE=",
       "GOOGLE_CLIENT_ID=",
       "GOOGLE_CLIENT_SECRET=",
+      "BREVO_API_KEY=",
       "EMAIL_SERVER_URL=",
       "EMAIL_FROM_ADDRESS=",
       "ALLOWED_SIGN_UP_EMAILS=",
@@ -49,10 +45,6 @@ export function createEnvironmentFile():
   return "created";
 }
 
-/**
- * What is already set wins over the file. Older versions of
- * Bun don't have process.loadEnvFile.
- */
 export function loadEnvironmentFile(): void {
   if (!existsSync(ENVIRONMENT_FILE)) return;
   const settings = parseEnv(
@@ -65,8 +57,4 @@ export function loadEnvironmentFile(): void {
 
 function createSecret(): string {
   return randomBytes(32).toString("base64url");
-}
-
-function createDatabaseUrl(databaseUser: string): string {
-  return `postgres://${databaseUser}:${createSecret()}@localhost:${LOCAL_DATABASE_PORT}/${LOCAL_DATABASE_NAME}`;
 }

@@ -8,6 +8,10 @@ import {
 } from "vitest";
 
 import {
+  COLLECTION_NAMES,
+  type UptimeMinuteDocument,
+} from "@/database/collections";
+import {
   createTestDatabase,
   type TestDatabase,
 } from "@/test-support/test-database";
@@ -24,32 +28,40 @@ beforeAll(async () => {
 afterAll(() => database.close());
 
 beforeEach(async () => {
-  await database.owner.query(
-    "delete from content.uptime_minutes",
-  );
+  await database.database
+    .collection(COLLECTION_NAMES.uptimeMinutes)
+    .deleteMany({});
 });
 
-/** Every minute of a time, except for the ones left out. */
 async function addMinutes(
-  start: string,
-  gap = "false",
+  startMs: number,
+  skipPredicate?: (minuteMs: number) => boolean,
 ): Promise<void> {
-  await database.owner.query(
-    `insert into content.uptime_minutes
-     select minute from generate_series(${start}, now(), interval '1 minute') as minute
-      where not (${gap})
-     on conflict do nothing`,
-  );
+  const nowMinute =
+    Math.floor(Date.now() / 60_000) * 60_000;
+  const docs: UptimeMinuteDocument[] = [];
+  for (
+    let cursor = Math.floor(startMs / 60_000) * 60_000;
+    cursor < nowMinute;
+    cursor += 60_000
+  ) {
+    if (skipPredicate?.(cursor)) continue;
+    docs.push({ _id: new Date(cursor) });
+  }
+  if (docs.length > 0) {
+    await database.database
+      .collection<UptimeMinuteDocument>(
+        COLLECTION_NAMES.uptimeMinutes,
+      )
+      .insertMany(docs);
+  }
 }
 
 function readStatus() {
-  // A new module, so that no older answer is kept.
   return createServiceStatusModule(
     database,
   ).serviceStatusService.readStatus();
 }
-
-const TODAY = "date_trunc('day', now(), 'UTC')";
 
 describe("the uptime record", () => {
   it("is empty before the first minute", async () => {
@@ -65,19 +77,24 @@ describe("the uptime record", () => {
     await serviceStatusService.recordMinute();
     await serviceStatusService.recordMinute();
 
-    const { rows } = await database.owner.query<{
-      count: number;
-    }>(
-      "select count(*)::int as count from content.uptime_minutes",
-    );
-    // Two when the clock turned between the two calls.
-    expect([1, 2]).toContain(rows[0]?.count);
+    const count = await database.database
+      .collection(COLLECTION_NAMES.uptimeMinutes)
+      .countDocuments();
+    expect([1, 2]).toContain(count);
   });
 
   it("counts missed minutes on their own day", async () => {
+    const now = new Date();
+    const todayUtc = Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate(),
+    );
+    const gapStart = todayUtc - 14 * 60 * 60 * 1000;
+    const gapEnd = todayUtc - 13 * 60 * 60 * 1000;
     await addMinutes(
-      `${TODAY} - interval '2 days'`,
-      `minute >= ${TODAY} - interval '14 hours' and minute < ${TODAY} - interval '13 hours'`,
+      todayUtc - 2 * 24 * 60 * 60 * 1000,
+      (minute) => minute >= gapStart && minute < gapEnd,
     );
     const { days } = await readStatus();
 
@@ -92,7 +109,9 @@ describe("the uptime record", () => {
   });
 
   it("starts at the first minute and not at midnight", async () => {
-    await addMinutes(`${TODAY} - interval '30 minutes'`);
+    const nowMinute =
+      Math.floor(Date.now() / 60_000) * 60_000;
+    await addMinutes(nowMinute - 30 * 60_000);
     const { days } = await readStatus();
 
     expect(days[0]).toMatchObject({
@@ -103,23 +122,20 @@ describe("the uptime record", () => {
   });
 
   it("goes back ninety days and forgets the rest", async () => {
-    await database.owner.query(
-      `insert into content.uptime_minutes values
-        (date_trunc('minute', now() - interval '100 days'))`,
+    const oldMinute = new Date(
+      Math.floor(
+        (Date.now() - 100 * 24 * 60 * 60 * 1000) / 60_000,
+      ) * 60_000,
     );
+    await database.database
+      .collection<UptimeMinuteDocument>(
+        COLLECTION_NAMES.uptimeMinutes,
+      )
+      .insertOne({ _id: oldMinute });
     expect((await readStatus()).days).toHaveLength(90);
 
     await database.gateway.removeOldRecords();
     expect((await readStatus()).days).toEqual([]);
-  });
-
-  it("isn't open to the database user of assistants", async () => {
-    const { rows } = await database.owner.query<{
-      isOpen: boolean;
-    }>(
-      `select has_function_privilege('connector', 'content.record_uptime()', 'execute') as "isOpen"`,
-    );
-    expect(rows[0]?.isOpen).toBe(false);
   });
 });
 

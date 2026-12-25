@@ -1,5 +1,11 @@
-import { sql } from "kysely";
+import { Binary } from "mongodb";
 
+import {
+  COLLECTION_NAMES,
+  type ConnectionDocument,
+  type ConnectionSpaceDocument,
+  type SpaceDocument,
+} from "@/database/collections";
 import type { DatabaseTransaction } from "@/database/database-gateway";
 
 import type { ConnectionRow } from "../model/connections.model";
@@ -18,87 +24,122 @@ export interface ConnectionSpaceRow {
   canSave: boolean;
 }
 
+function toConnectionRow(
+  document: ConnectionDocument,
+): ConnectionRow {
+  let keyHash: Buffer | null = null;
+  if (document.keyHash instanceof Binary) {
+    keyHash = Buffer.from(document.keyHash.buffer);
+  } else if (Buffer.isBuffer(document.keyHash)) {
+    keyHash = document.keyHash;
+  }
+  return {
+    id: document._id,
+    personId: document.personId,
+    kind: document.kind,
+    label: document.label,
+    clientId: document.clientId,
+    keyHash,
+    createdAt: document.createdAt,
+    lastUsedAt: document.lastUsedAt,
+  };
+}
+
 export class ConnectionsRepository {
   async list(
     transaction: DatabaseTransaction,
   ): Promise<ConnectionRow[]> {
-    return transaction
-      .selectFrom("connections")
-      .selectAll()
-      .orderBy("createdAt")
-      .orderBy("id")
-      .execute();
+    const personId = await transaction.getPersonId();
+    if (!personId) return [];
+    const connectionId = transaction.getConnectionId();
+    const filter: Record<string, unknown> = { personId };
+    if (connectionId) filter._id = connectionId;
+
+    const docs = await transaction.db
+      .collection<ConnectionDocument>(
+        COLLECTION_NAMES.connections,
+      )
+      .find(filter)
+      .sort({ createdAt: 1, _id: 1 })
+      .toArray();
+    return docs.map((doc) => toConnectionRow(doc));
   }
 
   async listSpaces(
     transaction: DatabaseTransaction,
   ): Promise<ConnectionSpaceRow[]> {
-    return transaction
-      .selectFrom("connectionSpaces")
-      .selectAll()
-      .execute();
+    const connections = await this.list(transaction);
+    if (connections.length === 0) return [];
+    const ids = connections.map((item) => item.id);
+    const docs = await transaction.db
+      .collection<ConnectionSpaceDocument>(
+        COLLECTION_NAMES.connectionSpaces,
+      )
+      .find({ connectionId: { $in: ids } })
+      .toArray();
+    return docs.map((doc) => ({
+      connectionId: doc.connectionId,
+      spaceId: doc.spaceId,
+      canSave: doc.canSave,
+    }));
   }
 
   async listOwnSpaceIds(
     transaction: DatabaseTransaction,
   ): Promise<string[]> {
-    const rows = await transaction
-      .selectFrom("spaces")
-      .select("id")
-      .execute();
-    return rows.map((row) => row.id);
+    const personId = await transaction.getPersonId();
+    if (!personId) return [];
+    const spaces = await transaction.db
+      .collection<SpaceDocument>(COLLECTION_NAMES.spaces)
+      .find({ ownerId: personId }, { projection: { _id: 1 } })
+      .toArray();
+    return spaces.map((space) => space._id);
   }
 
-  /** Nothing, when the person has disconnected it. */
   async findActor(
     transaction: DatabaseTransaction,
     connectionId: string,
   ): Promise<ConnectionActorRow | undefined> {
-    return transaction
-      .selectFrom("connections")
-      .where("id", "=", connectionId)
-      .select([
-        "personId",
-        "clientId",
-        "label",
-        sql<string>`content.current_time_zone()`.as(
-          "timeZone",
-        ),
-      ])
-      .executeTakeFirst();
+    const doc = await transaction.db
+      .collection<ConnectionDocument>(
+        COLLECTION_NAMES.connections,
+      )
+      .findOne({ _id: connectionId });
+    if (!doc) return undefined;
+    const timeZone = await transaction.getTimeZone();
+    return {
+      personId: doc.personId,
+      clientId: doc.clientId,
+      label: doc.label,
+      timeZone,
+    };
   }
 
   async readPersonTimeZone(
     transaction: DatabaseTransaction,
   ): Promise<string> {
-    const result = await sql<{
-      timeZone: string;
-    }>`select content.current_time_zone() as time_zone`.execute(
-      transaction,
-    );
-    return result.rows[0]?.timeZone ?? "UTC";
+    return transaction.getTimeZone();
   }
 
-  /** At most once a minute, to save writes. */
   async markAsUsed(
     transaction: DatabaseTransaction,
     connectionId: string,
   ): Promise<void> {
-    await transaction
-      .updateTable("connections")
-      .set({ lastUsedAt: sql<Date>`now()` })
-      .where("id", "=", connectionId)
-      .where((expression) =>
-        expression.or([
-          expression("lastUsedAt", "is", null),
-          expression(
-            "lastUsedAt",
-            "<",
-            sql<Date>`now() - interval '1 minute'`,
-          ),
-        ]),
+    const oneMinuteAgo = new Date(Date.now() - 60_000);
+    await transaction.db
+      .collection<ConnectionDocument>(
+        COLLECTION_NAMES.connections,
       )
-      .execute();
+      .updateOne(
+        {
+          _id: connectionId,
+          $or: [
+            { lastUsedAt: null },
+            { lastUsedAt: { $lt: oneMinuteAgo } },
+          ],
+        },
+        { $set: { lastUsedAt: new Date() } },
+      );
   }
 
   async insert(
@@ -112,14 +153,30 @@ export class ConnectionsRepository {
       keyHash: Buffer | null;
     },
   ): Promise<ConnectionRow | undefined> {
-    return transaction
-      .insertInto("connections")
-      .values(connection)
-      .onConflict((conflict) =>
-        conflict.column("id").doNothing(),
-      )
-      .returningAll()
-      .executeTakeFirst();
+    const collection =
+      transaction.db.collection<ConnectionDocument>(
+        COLLECTION_NAMES.connections,
+      );
+    const existing = await collection.findOne(
+      { _id: connection.id },
+      { projection: { _id: 1 } },
+    );
+    if (existing) return undefined;
+
+    const doc: ConnectionDocument = {
+      _id: connection.id,
+      personId: connection.personId,
+      kind: connection.kind,
+      label: connection.label,
+      clientId: connection.clientId,
+      keyHash: connection.keyHash
+        ? new Binary(connection.keyHash)
+        : null,
+      createdAt: new Date(),
+      lastUsedAt: null,
+    };
+    await collection.insertOne(doc);
+    return toConnectionRow(doc);
   }
 
   async update(
@@ -127,12 +184,18 @@ export class ConnectionsRepository {
     connectionId: string,
     changes: { label?: string; clientId?: string },
   ): Promise<ConnectionRow | undefined> {
-    return transaction
-      .updateTable("connections")
-      .set(changes)
-      .where("id", "=", connectionId)
-      .returningAll()
-      .executeTakeFirst();
+    const personId = await transaction.getPersonId();
+    if (!personId) return undefined;
+    const updated = await transaction.db
+      .collection<ConnectionDocument>(
+        COLLECTION_NAMES.connections,
+      )
+      .findOneAndUpdate(
+        { _id: connectionId, personId },
+        { $set: changes },
+        { returnDocument: "after" },
+      );
+    return updated ? toConnectionRow(updated) : undefined;
   }
 
   async replaceSpaces(
@@ -140,27 +203,41 @@ export class ConnectionsRepository {
     connectionId: string,
     spaces: { spaceId: string; canSave: boolean }[],
   ): Promise<void> {
-    await transaction
-      .deleteFrom("connectionSpaces")
-      .where("connectionId", "=", connectionId)
-      .execute();
+    const collection =
+      transaction.db.collection<ConnectionSpaceDocument>(
+        COLLECTION_NAMES.connectionSpaces,
+      );
+    await collection.deleteMany({ connectionId });
     if (spaces.length === 0) return;
-    await transaction
-      .insertInto("connectionSpaces")
-      .values(
-        spaces.map((space) => ({ connectionId, ...space })),
-      )
-      .execute();
+    await collection.insertMany(
+      spaces.map((space) => ({
+        _id: `${connectionId}:${space.spaceId}`,
+        connectionId,
+        spaceId: space.spaceId,
+        canSave: space.canSave,
+      })),
+    );
   }
 
   async remove(
     transaction: DatabaseTransaction,
     connectionId: string,
   ): Promise<number> {
-    const result = await transaction
-      .deleteFrom("connections")
-      .where("id", "=", connectionId)
-      .executeTakeFirst();
-    return Number(result.numDeletedRows);
+    const personId = await transaction.getPersonId();
+    if (!personId || transaction.getConnectionId()) {
+      return 0;
+    }
+    const result = await transaction.db
+      .collection<ConnectionDocument>(
+        COLLECTION_NAMES.connections,
+      )
+      .deleteOne({ _id: connectionId, personId });
+    if (result.deletedCount === 0) return 0;
+    await transaction.db
+      .collection<ConnectionSpaceDocument>(
+        COLLECTION_NAMES.connectionSpaces,
+      )
+      .deleteMany({ connectionId });
+    return result.deletedCount;
   }
 }

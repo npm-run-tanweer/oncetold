@@ -1,4 +1,4 @@
-import type { Pool } from "pg";
+import type { Db } from "mongodb";
 
 import type { DatabaseGateway } from "@/database/database-gateway";
 import type { SecretsModule } from "@/modules/secrets/secrets.module";
@@ -12,18 +12,18 @@ import { ConnectionsService } from "./services/connections.service";
 
 export function createConnectionsModule({
   gateway,
-  signInPool,
+  database,
   secrets,
 }: {
   gateway: DatabaseGateway;
-  signInPool: Pool;
+  database: Db;
   secrets: SecretsModule;
 }) {
   const repository = new ConnectionsRepository();
   const connectionsService = new ConnectionsService(
     gateway,
     repository,
-    new ConnectionApprovalsRepository(signInPool),
+    new ConnectionApprovalsRepository(database),
     secrets.secretDetectionService,
   );
   return {

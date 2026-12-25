@@ -15,6 +15,7 @@ import type { NewSessionKey } from "@/modules/connections/types/connections.type
 import type { Space } from "@/modules/spaces/types/spaces.types";
 import { createUsageLimitsModule } from "@/modules/usage-limits/usage-limits.module";
 import { createModules } from "@/server/create-modules";
+import { removeContent } from "@/test-support/sample-content";
 import {
   createTestApplication,
   type TestApplication,
@@ -45,9 +46,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  await test.database.owner.query(
-    'delete from auth."user"',
-  );
+  await removeContent(test.database.database);
   browser = test.openBrowser();
   await browser.signIn("ana@example.com");
   await browser.read("PATCH", "/api/account", {
@@ -225,9 +224,16 @@ describe("what the assistants read", () => {
       `/api/facts/${await findFactId("12 April")}/pin`,
       { isPinned: true },
     );
-    await test.database.owner.query(
-      `update content.facts set created_at = '2026-12-20T06:00:00Z'`,
-    );
+    await test.database.database
+      .collection("facts")
+      .updateMany(
+        {},
+        {
+          $set: {
+            createdAt: new Date("2026-12-20T06:00:00Z"),
+          },
+        },
+      );
 
     const summary = await call(client, "get_context", {
       project: "Court app",
@@ -525,9 +531,12 @@ describe("when nothing may be saved", () => {
   it("says so when our service has a problem", async () => {
     const client = await claude.openConnector();
     await createCourtProject(client);
-    await test.database.owner.query(
-      "revoke insert on content.facts from connector",
-    );
+    const spy = vi
+      .spyOn(
+        test.database.gateway,
+        "runAs",
+      )
+      .mockRejectedValueOnce(new Error("Simulated outage"));
     try {
       const result = await client.callTool({
         name: "save_facts",
@@ -544,18 +553,16 @@ describe("when nothing may be saved", () => {
         },
       ]);
     } finally {
-      await test.database.owner.query(
-        "grant insert on content.facts to connector",
-      );
+      spy.mockRestore();
     }
   });
 });
 
 describe("when the database is away", () => {
   it("still tells the assistant what is wrong", async () => {
-    await test.database.owner.query(
-      "revoke select on content.connections from connector",
-    );
+    const spy = vi
+      .spyOn(test.database.gateway, "runAs")
+      .mockRejectedValueOnce(new Error("Simulated outage"));
     try {
       const response = await sendToConnector(
         claude.tokens?.access_token ?? "",
@@ -568,9 +575,7 @@ describe("when the database is away", () => {
         },
       });
     } finally {
-      await test.database.owner.query(
-        "grant select on content.connections to connector",
-      );
+      spy.mockRestore();
     }
   });
 });
@@ -628,7 +633,7 @@ describe("who gets in", () => {
   it("refuses access for another address", async () => {
     const { authentication } = createAuthenticationModule({
       environment: test.environment,
-      signInPool: test.database.signInPool,
+      database: test.database.database,
       emailSender: { send: () => Promise.resolve() },
       spaces: createModules(test.database).spaces,
       usageLimits: createUsageLimitsModule(),
@@ -801,29 +806,25 @@ async function createCourtProject(
 }
 
 async function findFactId(words: string): Promise<string> {
-  const result = await test.database.owner.query<{
-    id: string;
-  }>("select id from content.facts where body like $1", [
-    `%${words}%`,
-  ]);
-  return result.rows[0]?.id ?? "";
+  const doc = await test.database.database
+    .collection<{ _id: string }>("facts")
+    .findOne({ body: { $regex: words } });
+  return doc?._id ?? "";
 }
 
 async function findProjectId(): Promise<string> {
-  const result = await test.database.owner.query<{
-    id: string;
-  }>("select id from content.projects");
-  return result.rows[0]?.id ?? "";
+  const doc = await test.database.database
+    .collection<{ _id: string }>("projects")
+    .findOne();
+  return doc?._id ?? "";
 }
 
 async function countRowsWith(
   words: string,
 ): Promise<number> {
-  const result = await test.database.owner.query(
-    "select id from content.facts where body like $1",
-    [`%${words}%`],
-  );
-  return result.rows.length;
+  return test.database.database
+    .collection("facts")
+    .countDocuments({ body: { $regex: words } });
 }
 
 function sendToConnector(

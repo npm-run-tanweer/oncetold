@@ -2,9 +2,10 @@ import { cimd } from "@better-auth/cimd";
 import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 import { oauthProvider } from "@better-auth/oauth-provider";
 import { betterAuth } from "better-auth";
+import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { APIError } from "better-auth/api";
 import { emailOTP, jwt } from "better-auth/plugins";
-import type { Pool } from "pg";
+import type { Db } from "mongodb";
 
 import {
   durations,
@@ -33,7 +34,7 @@ import type { ApprovalContext } from "./approval-context";
 
 interface AuthenticationOptions {
   environment: Environment;
-  signInPool: Pool;
+  database: Db;
   emailSender: EmailSender;
   approvalContext: ApprovalContext;
   usageLimitsService: UsageLimitsService;
@@ -47,7 +48,7 @@ export type Authentication = ReturnType<
 /** Sets up the library that handles every sign-in. */
 export function createAuthentication({
   environment,
-  signInPool,
+  database,
   emailSender,
   approvalContext,
   usageLimitsService,
@@ -59,7 +60,7 @@ export function createAuthentication({
     baseURL: environment.applicationUrl,
     basePath: servicePaths.authentication,
     secret: environment.authenticationSecret,
-    database: signInPool,
+    database: mongodbAdapter(database),
     telemetry: { enabled: false },
     hooks: createCodeLimitHooks(
       usageLimitsService,
@@ -181,7 +182,7 @@ export function createAuthentication({
         // visitor's new apps, and known apps always pass.
         isMetadataDocumentUrlAllowed: (clientId, context) =>
           isApplicationAllowed(clientId, context, {
-            signInPool,
+            database,
             usageLimitsService,
           }),
         metadataFetchPolicy: {

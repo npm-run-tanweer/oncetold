@@ -1,5 +1,5 @@
 import type { GenericEndpointContext } from "better-auth";
-import type { Pool } from "pg";
+import type { Db } from "mongodb";
 import {
   afterAll,
   beforeAll,
@@ -95,12 +95,14 @@ it("counts new apps for each visitor, and known ones never", async () => {
   const usageLimitsService = new UsageLimitsService(
     () => 0,
   );
-  const signInPool = {
-    query: (_text: string, [clientId]: [string]) =>
-      Promise.resolve({
-        rows: clientId.includes("known") ? [{}] : [],
-      }),
-  } as unknown as Pool;
+  const database = {
+    collection: () => ({
+      findOne: ({ clientId }: { clientId: string }) =>
+        Promise.resolve(
+          clientId.includes("known") ? { _id: clientId } : null,
+        ),
+    }),
+  } as unknown as Db;
   const isAllowed = (
     visitorAddress: string,
     clientId = "https://new.example.com",
@@ -113,7 +115,7 @@ it("counts new apps for each visitor, and known ones never", async () => {
         }),
         context: { options: {} },
       } as GenericEndpointContext,
-      { signInPool, usageLimitsService },
+      { database, usageLimitsService },
     );
   for (let count = 0; count < 10; count += 1) {
     expect(await isAllowed(STRANGER)).toBe(true);

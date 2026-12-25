@@ -1,43 +1,6 @@
-import type { Pool } from "pg";
+import { Binary, type Db } from "mongodb";
 
-/**
- * Two people. Ana has a work space with Claude (may save)
- * and Grok (may only read), and a personal space. Ben has
- * one space of his own.
- */
-export async function addSampleContent(
-  owner: Pool,
-): Promise<void> {
-  await owner.query(String.raw`
-    insert into auth."user" (id, name, email, "emailVerified", time_zone) values
-      ('u_ana', 'Ana', 'ana@example.com', true, 'Asia/Kolkata'),
-      ('u_ben', 'Ben', 'ben@example.com', true, null);
-    insert into content.spaces (id, owner_id, name) values
-      ('s_work', 'u_ana', 'Work'),
-      ('s_home', 'u_ana', 'Personal'),
-      ('s_ben', 'u_ben', 'Work');
-    insert into content.projects (id, space_id) values
-      ('p_app', 's_work'), ('p_trip', 's_home'), ('p_ben', 's_ben');
-    insert into content.project_names values
-      ('s_work', 'court app', 'Court App', 'p_app', true),
-      ('s_home', 'trip', 'Trip', 'p_trip', true),
-      ('s_ben', 'secret', 'Secret', 'p_ben', true);
-    insert into content.connections (id, person_id, kind, label, key_hash) values
-      ('c_claude', 'u_ana', 'assistant', 'Claude', null),
-      ('c_grok', 'u_ana', 'assistant', 'Grok', null),
-      ('c_key', 'u_ana', 'session_key', 'Claude Code', '\x01');
-    insert into content.connection_spaces values
-      ('c_claude', 's_work', true),
-      ('c_grok', 's_work', false),
-      ('c_key', 's_work', false);
-    insert into content.facts
-      (id, space_id, project_id, about_person, kind, body, body_key, words, saved_by, source_label) values
-      ('f_launch', 's_work', 'p_app', null, 'decision', 'Launch is on 15 March 2027', 'launch is on 15 march 2027', '{launch,15,march,2027}', 'u_ana', 'Claude'),
-      ('f_trip', 's_home', 'p_trip', null, 'decision', 'Flying to Goa in May', 'flying to goa in may', '{flying,goa,may}', 'u_ana', 'Claude'),
-      ('f_ben', 's_ben', 'p_ben', null, 'decision', 'Ben private plan', 'ben private plan', '{ben,private,plan}', 'u_ben', 'Claude'),
-      ('f_preference', 's_work', null, 'u_ana', 'preference', 'Prefers short answers', 'prefers short answers', '{prefers,short,answers}', 'u_ana', 'Claude');
-  `);
-}
+import { COLLECTION_NAMES } from "@/database/collections";
 
 export const ANA = {
   kind: "person",
@@ -56,9 +19,278 @@ export const GROK = {
   connectionId: "c_grok",
 } as const;
 
-/** Deleting the people deletes everything they own. */
+/** Wipes all collections before seeding fresh test data. */
 export async function removeContent(
-  owner: Pool,
+  database: Db,
 ): Promise<void> {
-  await owner.query('delete from auth."user"');
+  const collections = await database
+    .listCollections()
+    .toArray();
+  await Promise.all(
+    collections.map((collection) =>
+      database.collection(collection.name).deleteMany({}),
+    ),
+  );
+}
+
+/** Seeds two people, three spaces, two projects and four facts. */
+export async function addSampleContent(
+  database: Db,
+): Promise<void> {
+  const now = new Date();
+  await database.collection("user").insertMany([
+    {
+      _id: "u_ana" as never,
+      id: "u_ana",
+      name: "Ana",
+      email: "ana@example.com",
+      emailVerified: true,
+      timeZone: "Asia/Kolkata",
+      time_zone: "Asia/Kolkata",
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      _id: "u_ben" as never,
+      id: "u_ben",
+      name: "Ben",
+      email: "ben@example.com",
+      emailVerified: true,
+      timeZone: "UTC",
+      time_zone: "UTC",
+      createdAt: now,
+      updatedAt: now,
+    },
+  ]);
+
+  await database
+    .collection(COLLECTION_NAMES.spaces)
+    .insertMany([
+      {
+        _id: "s_work" as never,
+        ownerId: "u_ana",
+        name: "Work",
+        nameLower: "work",
+        createdAt: now,
+      },
+      {
+        _id: "s_home" as never,
+        ownerId: "u_ana",
+        name: "Home",
+        nameLower: "home",
+        createdAt: now,
+      },
+      {
+        _id: "s_ben" as never,
+        ownerId: "u_ben",
+        name: "Ben",
+        nameLower: "ben",
+        createdAt: now,
+      },
+    ]);
+
+  await database
+    .collection(COLLECTION_NAMES.projects)
+    .insertMany([
+      {
+        _id: "p_app" as never,
+        spaceId: "s_work",
+        description: "",
+        createdAt: now,
+        archivedAt: null,
+        mergedInto: null,
+      },
+      {
+        _id: "p_trip" as never,
+        spaceId: "s_home",
+        description: "",
+        createdAt: now,
+        archivedAt: null,
+        mergedInto: null,
+      },
+      {
+        _id: "p_ben" as never,
+        spaceId: "s_ben",
+        description: "",
+        createdAt: now,
+        archivedAt: null,
+        mergedInto: null,
+      },
+    ]);
+
+  await database
+    .collection(COLLECTION_NAMES.projectNames)
+    .insertMany([
+      {
+        _id: "s_work:court booking app" as never,
+        spaceId: "s_work",
+        nameKey: "court booking app",
+        label: "Court Booking App",
+        projectId: "p_app",
+        isMain: true,
+      },
+      {
+        _id: "s_home:goa trip" as never,
+        spaceId: "s_home",
+        nameKey: "goa trip",
+        label: "Goa Trip",
+        projectId: "p_trip",
+        isMain: true,
+      },
+      {
+        _id: "s_ben:ben project" as never,
+        spaceId: "s_ben",
+        nameKey: "ben project",
+        label: "Ben Project",
+        projectId: "p_ben",
+        isMain: true,
+      },
+    ]);
+
+  await database
+    .collection(COLLECTION_NAMES.connections)
+    .insertMany([
+      {
+        _id: "c_claude" as never,
+        personId: "u_ana",
+        kind: "assistant",
+        label: "Claude",
+        clientId: null,
+        keyHash: null,
+        createdAt: now,
+        lastUsedAt: null,
+      },
+      {
+        _id: "c_grok" as never,
+        personId: "u_ana",
+        kind: "assistant",
+        label: "Grok",
+        clientId: null,
+        keyHash: null,
+        createdAt: now,
+        lastUsedAt: null,
+      },
+      {
+        _id: "c_key" as never,
+        personId: "u_ana",
+        kind: "session_key",
+        label: "Claude Code",
+        clientId: null,
+        keyHash: new Binary(Buffer.from([1])),
+        createdAt: now,
+        lastUsedAt: null,
+      },
+    ]);
+
+  await database
+    .collection(COLLECTION_NAMES.connectionSpaces)
+    .insertMany([
+      {
+        _id: "c_claude:s_work" as never,
+        connectionId: "c_claude",
+        spaceId: "s_work",
+        canSave: true,
+      },
+      {
+        _id: "c_grok:s_work" as never,
+        connectionId: "c_grok",
+        spaceId: "s_work",
+        canSave: false,
+      },
+      {
+        _id: "c_key:s_work" as never,
+        connectionId: "c_key",
+        spaceId: "s_work",
+        canSave: false,
+      },
+    ]);
+
+  await database
+    .collection(COLLECTION_NAMES.facts)
+    .insertMany([
+      {
+        _id: "f_launch" as never,
+        spaceId: "s_work",
+        subjectKey: "project:p_app",
+        projectId: "p_app",
+        aboutPerson: null,
+        kind: "decision",
+        body: "Launch is on 12 April 2027",
+        bodyKey: "launch is on 12 april 2027",
+        words: ["launch", "april", "2027"],
+        pinned: false,
+        savedBy: "u_ana",
+        savedVia: "c_claude",
+        sourceLabel: "Claude",
+        createdAt: now,
+        endedAt: null,
+        endedReason: null,
+        replacedBy: null,
+        endedBy: null,
+        endedLabel: null,
+      },
+      {
+        _id: "f_preference" as never,
+        spaceId: "s_work",
+        subjectKey: "person:u_ana",
+        projectId: null,
+        aboutPerson: "u_ana",
+        kind: "preference",
+        body: "Prefers short answers",
+        bodyKey: "prefers short answers",
+        words: ["prefers", "short", "answers"],
+        pinned: false,
+        savedBy: "u_ana",
+        savedVia: "c_claude",
+        sourceLabel: "Claude",
+        createdAt: now,
+        endedAt: null,
+        endedReason: null,
+        replacedBy: null,
+        endedBy: null,
+        endedLabel: null,
+      },
+      {
+        _id: "f_trip" as never,
+        spaceId: "s_home",
+        subjectKey: "project:p_trip",
+        projectId: "p_trip",
+        aboutPerson: null,
+        kind: "status",
+        body: "Flights booked",
+        bodyKey: "flights booked",
+        words: ["flights", "booked"],
+        pinned: false,
+        savedBy: "u_ana",
+        savedVia: null,
+        sourceLabel: "Website",
+        createdAt: now,
+        endedAt: null,
+        endedReason: null,
+        replacedBy: null,
+        endedBy: null,
+        endedLabel: null,
+      },
+      {
+        _id: "f_ben" as never,
+        spaceId: "s_ben",
+        subjectKey: "project:p_ben",
+        projectId: "p_ben",
+        aboutPerson: null,
+        kind: "status",
+        body: "Ben private fact",
+        bodyKey: "ben private fact",
+        words: ["ben", "private", "fact"],
+        pinned: false,
+        savedBy: "u_ben",
+        savedVia: null,
+        sourceLabel: "Website",
+        createdAt: now,
+        endedAt: null,
+        endedReason: null,
+        replacedBy: null,
+        endedBy: null,
+        endedLabel: null,
+      },
+    ]);
 }

@@ -11,6 +11,10 @@ import {
   type Modules,
 } from "@/server/create-modules";
 import {
+  COLLECTION_NAMES,
+  type FactDocument,
+} from "@/database/collections";
+import {
   addSampleContent,
   ANA,
   CLAUDE,
@@ -36,7 +40,7 @@ let modules: Modules;
 beforeAll(async () => {
   database = await createTestDatabase();
   modules = createModules(database);
-  await addSampleContent(database.owner);
+  await addSampleContent(database.database);
   for (const language of LANGUAGES) {
     const texts = SAMPLE_FACTS[language];
     await modules.projects.projectsService.createProject(
@@ -123,11 +127,31 @@ describe("search", () => {
   });
 
   it("goes on where a page ended", async () => {
-    await database.owner.query(
-      `insert into content.facts (id, space_id, project_id, kind, body, body_key, words, source_label)
-       select 'f_page' || number, 's_work', 'p_app', 'status', 'Fact ' || number, 'fact ' || number, '{fact}', 'Claude'
-         from generate_series(1, 60) as number`,
-    );
+    await database.database
+      .collection<FactDocument>(COLLECTION_NAMES.facts)
+      .insertMany(
+        Array.from({ length: 60 }, (_, index) => ({
+          _id: `f_page${index + 1}`,
+          spaceId: "s_work",
+          subjectKey: "project:p_app",
+          projectId: "p_app",
+          aboutPerson: null,
+          kind: "status" as const,
+          body: `Fact ${index + 1}`,
+          bodyKey: `fact ${index + 1}`,
+          words: ["fact"],
+          pinned: false,
+          savedBy: "u_ana",
+          savedVia: "c_claude",
+          sourceLabel: "Claude",
+          createdAt: new Date(),
+          endedAt: null,
+          endedReason: null,
+          replacedBy: null,
+          endedBy: null,
+          endedLabel: null,
+        })),
+      );
     const firstPage = await search(["fact"], {
       project: "Court App",
     });

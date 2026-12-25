@@ -1,31 +1,50 @@
-import type { Pool } from "pg";
+import type { Db } from "mongodb";
 
 import type { RegisteredApplication } from "../types/approvals.types";
 
-/** The apps that have registered with the sign-in library. */
+interface OAuthClientRecord {
+  clientId: string;
+  name?: string | null;
+  redirectUris?: string[];
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+/** The apps registered with Better Auth in MongoDB. */
 export class ApplicationsRepository {
-  constructor(private readonly signInPool: Pool) {}
+  constructor(private readonly database: Db) {}
 
   async listByClientIds(
     clientIds: string[],
   ): Promise<RegisteredApplication[]> {
     if (clientIds.length === 0) return [];
-    const result =
-      await this.signInPool.query<RegisteredApplication>(
-        `select "clientId", name, "redirectUris" as "redirectAddresses"
-           from auth."oauthClient"
-          where "clientId" = any($1)`,
-        [clientIds],
-      );
-    return result.rows;
+    const docs = await this.database
+      .collection<OAuthClientRecord>("oauthClient")
+      .find({ clientId: { $in: clientIds } })
+      .toArray();
+    return docs.map((doc) => ({
+      clientId: doc.clientId,
+      name: doc.name ?? null,
+      redirectAddresses: doc.redirectUris ?? [],
+    }));
   }
 
-  /** The daily clean-up keeps apps that were in use. */
   async markAsUsed(clientId: string): Promise<void> {
-    await this.signInPool.query(
-      `update auth."oauthClient" set "updatedAt" = now()
-        where "clientId" = $1 and "updatedAt" is not distinct from "createdAt"`,
-      [clientId],
-    );
+    const doc = await this.database
+      .collection<OAuthClientRecord>("oauthClient")
+      .findOne({ clientId });
+    if (!doc) return;
+    const isUntouched =
+      !doc.updatedAt ||
+      (doc.createdAt &&
+        doc.updatedAt.getTime() ===
+          doc.createdAt.getTime());
+    if (!isUntouched) return;
+    await this.database
+      .collection<OAuthClientRecord>("oauthClient")
+      .updateOne(
+        { clientId },
+        { $set: { updatedAt: new Date() } },
+      );
   }
 }

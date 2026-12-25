@@ -61,7 +61,7 @@ describe("texts that must be refused", () => {
     ],
     [
       "access_key",
-      "Database postgres://admin:s3cretPass@db.example.com/app",
+      "Database mongodb://admin:s3cretPass@db.example.com/app",
     ],
   ])("%s: %s", async (kind, text) => {
     expect(await secretDetection.findSecret(text)).toBe(
@@ -91,14 +91,14 @@ describe("texts that must pass", () => {
     "The API key is kept by Rahul",
     "The token: rename it to session",
     "Parcel 9400 1000 0000 0000 0000 00 is on its way",
-    "The database is Postgres, because the team knows SQL",
+    "The database is MongoDB, because our data fits documents cleanly",
     "予算は五十万円です",
     "Our password manager is 1Password",
     "The password for staging is in 1Password",
     "The password for the app is reset every 90 days",
     "The password for this app2 page is due in April",
     "Login: Google / GitHub",
-    "The password reset flow uses Postgres18",
+    "The password reset flow uses MongoDB8",
     "Password: required",
     "The pin on the map is 2,000 metres from the club",
     "The passport office opens at 10 on 12 April 2027",

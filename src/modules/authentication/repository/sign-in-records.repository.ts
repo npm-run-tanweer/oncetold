@@ -1,6 +1,6 @@
-import type { Pool } from "pg";
+import type { Db } from "mongodb";
 
-const TABLES_WITH_AN_END = [
+const COLLECTIONS_WITH_EXPIRY = [
   "session",
   "verification",
   "oauthRefreshToken",
@@ -8,34 +8,62 @@ const TABLES_WITH_AN_END = [
   "oauthClientAssertion",
 ];
 
-/** Clean-up in the tables of the sign-in library. */
+/** Clean-up for expired Better Auth records in MongoDB. */
 export class SignInRecordsRepository {
-  constructor(private readonly signInPool: Pool) {}
+  constructor(private readonly database: Db) {}
 
   async removeExpired(): Promise<void> {
-    for (const table of TABLES_WITH_AN_END) {
-      await this.signInPool.query(
-        `delete from auth."${table}" where "expiresAt" < now()`,
-      );
+    const now = new Date();
+    const weekAgo = new Date(
+      now.getTime() - 7 * 24 * 60 * 60 * 1000,
+    );
+
+    await Promise.all(
+      COLLECTIONS_WITH_EXPIRY.map((collectionName) =>
+        this.database
+          .collection(collectionName)
+          .deleteMany({ expiresAt: { $lt: now } }),
+      ),
+    );
+
+    await this.database
+      .collection("oauthRefreshToken")
+      .deleteMany({ revoked: { $lt: weekAgo } });
+
+    const approvedClientIds = new Set(
+      (await this.database
+        .collection("oauthConsent")
+        .distinct("clientId")) as string[],
+    );
+    const oldClients = await this.database
+      .collection<{
+        clientId: string;
+        createdAt?: Date;
+        updatedAt?: Date;
+      }>("oauthClient")
+      .find({ createdAt: { $lt: weekAgo } })
+      .toArray();
+    const removableIds = oldClients
+      .filter((client) => {
+        if (approvedClientIds.has(client.clientId)) {
+          return false;
+        }
+        const isNeverUpdated =
+          !client.updatedAt ||
+          (client.createdAt &&
+            client.updatedAt.getTime() ===
+              client.createdAt.getTime());
+        const isStaleCimd =
+          client.clientId.startsWith("https://") &&
+          client.updatedAt &&
+          client.updatedAt < weekAgo;
+        return Boolean(isNeverUpdated || isStaleCimd);
+      })
+      .map((client) => client.clientId);
+    if (removableIds.length > 0) {
+      await this.database
+        .collection("oauthClient")
+        .deleteMany({ clientId: { $in: removableIds } });
     }
-    // Every renewal leaves a used token behind. They are
-    // kept for a week to notice a stolen one.
-    await this.signInPool.query(
-      `delete from auth."oauthRefreshToken"
-        where revoked < now() - interval '7 days'`,
-    );
-    // Anyone can register an app. One that nobody approved
-    // within a week was only a try. Apps with an address
-    // for a name register again by themselves.
-    await this.signInPool.query(
-      `delete from auth."oauthClient" application
-        where "createdAt" < now() - interval '7 days'
-          and ("updatedAt" is not distinct from "createdAt"
-               or ("clientId" like 'https://%'
-                   and "updatedAt" < now() - interval '7 days'))
-          and not exists
-              (select from auth."oauthConsent" approval
-                where approval."clientId" = application."clientId")`,
-    );
   }
 }

@@ -13,7 +13,7 @@ describe("pasted memories", () => {
       "- Builds a court booking app",
       "* **Launch** is on 15 March 2027",
       "1. Prefers short answers",
-      "12) Uses Postgres 18",
+      "12) Uses MongoDB 8",
       "",
       "• Prefers short answers",
       "3 people work on it",
@@ -22,7 +22,7 @@ describe("pasted memories", () => {
       "Builds a court booking app",
       "Launch is on 15 March 2027",
       "Prefers short answers",
-      "Uses Postgres 18",
+      "Uses MongoDB 8",
       "3 people work on it",
     ]);
   });

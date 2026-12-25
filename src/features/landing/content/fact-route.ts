@@ -41,10 +41,10 @@ export const toldFacts: Record<Teller, ToldFact> = {
     answer: "You launch on 12 April.",
   },
   chatgpt: {
-    told: "Let's use Postgres for the database.",
+    told: "Let's use MongoDB for the database.",
     name: "database",
-    value: "Postgres",
-    answer: "You chose Postgres.",
+    value: "MongoDB",
+    answer: "You chose MongoDB.",
   },
   gemini: {
     told: "Rahul takes over the design from Maya.",

@@ -1,4 +1,4 @@
-import type { Pool } from "pg";
+import type { Db } from "mongodb";
 
 import type { AuthenticationModule } from "@/modules/authentication/authentication.module";
 import type { FactsModule } from "@/modules/facts/facts.module";
@@ -11,20 +11,20 @@ import { createAccountsRoutes } from "./routes/accounts.routes";
 import { AccountsService } from "./services/accounts.service";
 
 export function createAccountsModule({
-  signInPool,
+  database,
   authentication,
   facts,
   projects,
   spaces,
 }: {
-  signInPool: Pool;
+  database: Db;
   authentication: AuthenticationModule;
   facts: FactsModule;
   projects: ProjectsModule;
   spaces: SpacesModule;
 }) {
   const accountsService = new AccountsService(
-    new AccountsRepository(signInPool),
+    new AccountsRepository(database),
     authentication.sessionsService,
     spaces.spacesService,
     projects.projectsService,

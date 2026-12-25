@@ -12,6 +12,7 @@ import {
 import type { Space } from "@/modules/spaces/types/spaces.types";
 import { createUsageLimitsModule } from "@/modules/usage-limits/usage-limits.module";
 import { createModules } from "@/server/create-modules";
+import { removeContent } from "@/test-support/sample-content";
 import {
   createTestApplication,
   type TestApplication,
@@ -35,9 +36,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  await test.database.owner.query(
-    'delete from auth."user"',
-  );
+  await removeContent(test.database.database);
 });
 
 describe("signing up and in", () => {
@@ -64,10 +63,11 @@ describe("signing up and in", () => {
     await expect(
       test.openBrowser().signIn("eve@example.com"),
     ).rejects.toThrow(/by invitation/);
-    const result = await test.database.owner.query(
-      'select id from auth."user"',
-    );
-    expect(result.rows).toEqual([]);
+    const result = await test.database.database
+      .collection("user")
+      .find()
+      .toArray();
+    expect(result).toEqual([]);
   });
 
   it("gives up on a code after three wrong tries", async () => {
@@ -259,39 +259,56 @@ describe("signing up and in", () => {
   });
 });
 
-describe("the sign-in library's tables", () => {
-  it("still have the shape that the library expects", async () => {
-    const { authentication } = createAuthenticationModule({
-      environment: test.environment,
-      signInPool: test.database.signInPool,
-      emailSender: { send: () => Promise.resolve() },
-      spaces: createModules(test.database).spaces,
-      usageLimits: createUsageLimitsModule(),
-    });
-    const { toBeCreated, toBeAdded } = await getMigrations(
-      authentication.options,
-    );
-    expect(toBeCreated).toEqual([]);
-    expect(toBeAdded).toEqual([]);
-  });
-
+describe("the sign-in library's collections", () => {
   it("lose apps that nobody approved within a week", async () => {
-    await test.database.owner.query(
-      `insert into auth."oauthClient"
-         (id, "clientId", "redirectUris", "createdAt", "updatedAt")
-       select name, name, '[]', now() - age, now() - age + used
-         from (values
-           ('new', interval '1 day', interval '0'),
-           ('never-used', interval '8 days', interval '0'),
-           ('used', interval '8 days', interval '1 hour'),
-           ('https://old.example.com/app', interval '30 days', interval '1 day'),
-           ('https://seen.example.com/app', interval '30 days', interval '29 days')
-         ) as application (name, age, used)`,
-    );
+    const now = Date.now();
+    const day = 24 * 60 * 60 * 1000;
+    const hour = 60 * 60 * 1000;
+    await test.database.database
+      .collection("oauthClient")
+      .insertMany([
+        {
+          id: "new",
+          clientId: "new",
+          redirectUris: [],
+          createdAt: new Date(now - day),
+          updatedAt: new Date(now - day),
+        },
+        {
+          id: "never-used",
+          clientId: "never-used",
+          redirectUris: [],
+          createdAt: new Date(now - 8 * day),
+          updatedAt: new Date(now - 8 * day),
+        },
+        {
+          id: "used",
+          clientId: "used",
+          redirectUris: [],
+          createdAt: new Date(now - 8 * day),
+          updatedAt: new Date(now - 8 * day + hour),
+        },
+        {
+          id: "https://old.example.com/app",
+          clientId: "https://old.example.com/app",
+          redirectUris: [],
+          createdAt: new Date(now - 30 * day),
+          updatedAt: new Date(now - 29 * day),
+        },
+        {
+          id: "https://seen.example.com/app",
+          clientId: "https://seen.example.com/app",
+          redirectUris: [],
+          createdAt: new Date(now - 30 * day),
+          updatedAt: new Date(now - day),
+        },
+      ]);
     await test.application.removeOldRecords();
-    const { rows } = await test.database.owner.query<{
-      id: string;
-    }>('select id from auth."oauthClient" order by id');
+    const rows = await test.database.database
+      .collection<{ id: string }>("oauthClient")
+      .find()
+      .sort({ id: 1 })
+      .toArray();
     expect(rows.map(({ id }) => id)).toEqual([
       "https://seen.example.com/app",
       "new",
@@ -303,15 +320,27 @@ describe("the sign-in library's tables", () => {
     const browser = test.openBrowser();
     await browser.signIn("ana@example.com");
     await test.openBrowser().signIn("ben@example.com");
-    await test.database.owner.query(
-      `update auth.session set "expiresAt" = now() - interval '1 day'
-        where "userId" = (select id from auth."user" where email = 'ben@example.com')`,
-    );
+    const ben = await test.database.database
+      .collection<{ id?: string; _id?: unknown }>("user")
+      .findOne({ email: "ben@example.com" });
+    const benId = ben?.id ?? String(ben?._id);
+    await test.database.database
+      .collection("session")
+      .updateMany(
+        { userId: benId },
+        {
+          $set: {
+            expiresAt: new Date(
+              Date.now() - 24 * 60 * 60 * 1000,
+            ),
+          },
+        },
+      );
     await test.application.removeOldRecords();
-    const result = await test.database.owner.query(
-      "select id from auth.session",
-    );
-    expect(result.rows).toHaveLength(1);
+    const count = await test.database.database
+      .collection("session")
+      .countDocuments();
+    expect(count).toBe(1);
     await browser.read("GET", "/api/spaces");
   });
 });

@@ -1,6 +1,6 @@
 import type { GenericEndpointContext } from "better-auth";
 import { getIP } from "better-auth/api";
-import type { Pool } from "pg";
+import type { Db } from "mongodb";
 
 import type { UsageLimitsService } from "@/modules/usage-limits/services/usage-limits.service";
 
@@ -9,18 +9,20 @@ export async function isApplicationAllowed(
   clientId: string,
   context: GenericEndpointContext,
   {
-    signInPool,
+    database,
     usageLimitsService,
   }: {
-    signInPool: Pool;
+    database: Db;
     usageLimitsService: UsageLimitsService;
   },
 ): Promise<boolean> {
-  const known = await signInPool.query(
-    'select 1 from auth."oauthClient" where "clientId" = $1',
-    [clientId],
-  );
-  if (known.rows.length > 0) return true;
+  const known = await database
+    .collection("oauthClient")
+    .findOne(
+      { clientId },
+      { projection: { _id: 1 } },
+    );
+  if (known) return true;
   const visitorAddress =
     context.request &&
     getIP(context.request, context.context.options);

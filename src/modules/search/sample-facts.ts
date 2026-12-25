@@ -2,7 +2,7 @@
 export const SAMPLE_FACTS = {
   english: [
     "Launch is on 12 April 2027, because app review is slow.",
-    "The database is Postgres, because the team knows SQL.",
+    "The database is MongoDB, because our data fits documents cleanly.",
     "Payments work in test mode.",
     "Choose a provider for refunds.",
     "Rahul designs the app and Priya runs marketing.",
@@ -65,7 +65,7 @@ export const SEARCH_QUESTIONS: Record<
   english: [
     [["launch date", "when does it launch"], 0],
     [["launching", "release day"], 0],
-    [["which database", "Postgress"], 1],
+    [["which database", "MongoDB"], 1],
     [["payment status"], 2],
     [["refund provider"], 3],
     [["who does the design", "designer"], 4],

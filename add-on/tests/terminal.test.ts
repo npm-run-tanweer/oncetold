@@ -22,6 +22,7 @@ import {
 import { limits } from "@/configuration/limits";
 import type { Connection } from "@/modules/connections/types/connections.types";
 import type { Space } from "@/modules/spaces/types/spaces.types";
+import { removeContent } from "@/test-support/sample-content";
 import { readRedirect } from "@/test-support/test-assistant";
 import type { TestBrowser } from "@/test-support/test-browser";
 
@@ -55,9 +56,7 @@ beforeAll(async () => {
 afterAll(() => service.stop());
 
 beforeEach(async () => {
-  await service.test.database.owner.query(
-    'delete from auth."user"',
-  );
+  await removeContent(service.test.database.database);
   service.rewriteAnswer = null;
   browser = service.openBrowser();
   await browser.signIn("ana@example.com");

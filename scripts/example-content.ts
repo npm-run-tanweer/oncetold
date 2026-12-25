@@ -70,7 +70,7 @@ export const exampleProjects: {
         daysAgo: 20,
       },
       {
-        text: "The database is Postgres, because the team knows SQL.",
+        text: "The database is MongoDB, because our data fits documents cleanly.",
         kind: "decision",
         source: "Website",
         daysAgo: 22,

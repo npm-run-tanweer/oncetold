@@ -8,6 +8,7 @@ import {
 } from "vitest";
 
 import type { Space } from "@/modules/spaces/types/spaces.types";
+import { removeContent } from "@/test-support/sample-content";
 import {
   createTestApplication,
   type TestApplication,
@@ -30,9 +31,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  await test.database.owner.query(
-    'delete from auth."user"',
-  );
+  await removeContent(test.database.database);
   browser = test.openBrowser();
   await browser.signIn("ana@example.com");
   const [space] = await browser.read<Space[]>(
@@ -142,9 +141,18 @@ describe("taking everything out", () => {
   });
 
   it("needs a recent sign-in", async () => {
-    await test.database.owner.query(
-      `update auth.session set "createdAt" = now() - interval '11 minutes'`,
-    );
+    await test.database.database
+      .collection("session")
+      .updateMany(
+        {},
+        {
+          $set: {
+            createdAt: new Date(
+              Date.now() - 11 * 60 * 1000,
+            ),
+          },
+        },
+      );
     for (const [method, path] of [
       ["GET", "/api/account/export"],
       ["DELETE", "/api/account"],
@@ -186,46 +194,35 @@ describe("taking everything out", () => {
     expect(
       (await browser.request("GET", "/api/account")).status,
     ).toBe(401);
-    expect(
-      await countRows(
-        'where person_id not in (select id from auth."user")',
-        "content.connections",
-      ),
-    ).toBe(0);
-    for (const table of [
-      "content.facts",
-      "content.projects",
-      "content.connections",
-      "content.activity",
-      'auth."oauthConsent"',
-      'auth."oauthRefreshToken"',
+    for (const collection of [
+      "facts",
+      "projects",
+      "connections",
+      "activity",
+      "oauthConsent",
+      "oauthRefreshToken",
     ]) {
-      expect([table, await countRows("", table)]).toEqual([
-        table,
-        0,
-      ]);
+      expect([
+        collection,
+        await test.database.database
+          .collection(collection)
+          .countDocuments(),
+      ]).toEqual([collection, 0]);
     }
-    // The other person's account is untouched, although
-    // the address ends with the same letters.
-    expect(await countRows("", "content.spaces")).toBe(1);
+    expect(
+      await test.database.database
+        .collection("spaces")
+        .countDocuments(),
+    ).toBe(1);
     expect(
       await other.read("GET", "/api/account"),
     ).toMatchObject({ email: "diana@example.com" });
-    const codes = await test.database.owner.query(
-      "select identifier from auth.verification",
-    );
-    expect(codes.rows).toEqual([
-      { identifier: "sign-in-otp-diana@example.com" },
+    const codes = await test.database.database
+      .collection<{ identifier: string }>("verification")
+      .find()
+      .toArray();
+    expect(codes.map((c) => c.identifier)).toEqual([
+      "sign-in-otp-diana@example.com",
     ]);
   });
 });
-
-async function countRows(
-  condition: string,
-  table: string,
-): Promise<number> {
-  const result = await test.database.owner.query(
-    `select 1 from ${table} ${condition}`,
-  );
-  return result.rows.length;
-}

@@ -5,20 +5,18 @@ import path from "node:path";
 import { promisify } from "node:util";
 
 import type { Page } from "@playwright/test";
-import { Pool } from "pg";
 
 import { websitePages } from "@/configuration/website-pages";
+import { connectMongo } from "@/database/create-database";
 
 import { serviceSettings } from "./service";
 
 const runProgram = promisify(execFile);
 
-/** An address that nobody has used before. */
 export function createEmail(name: string): string {
   return `${name}-${randomUUID()}@example.com`;
 }
 
-/** Signs in the way a person does. */
 export async function signIn(
   page: Page,
   email: string,
@@ -46,7 +44,6 @@ export async function enterCode(
   email: string,
   submitLabel: string,
 ): Promise<void> {
-  // The field appears once the email is on its way.
   const field = page.getByLabel("Code", { exact: true });
   await field.waitFor();
   await field.fill(await readCode(email));
@@ -55,7 +52,6 @@ export async function enterCode(
     .click();
 }
 
-/** Without an email server, emails are kept as files. */
 export async function readCode(
   email: string,
 ): Promise<string> {
@@ -72,24 +68,37 @@ export async function readCode(
   return code[0];
 }
 
-/** Lets a sign-in look as if it was two days ago. */
 export async function ageSignIn(
   email: string,
 ): Promise<void> {
-  const owner = new Pool({
-    connectionString: serviceSettings.DATABASE_OWNER_URL,
-  });
-  await owner.query(
-    `update auth.session
-        set "createdAt" = now() - interval '2 days'
-      where "userId" =
-            (select id from auth."user" where email = $1)`,
-    [email],
+  const { client, database } = await connectMongo(
+    serviceSettings.MONGODB_URI,
+    serviceSettings.MONGODB_DATABASE,
   );
-  await owner.end();
+  try {
+    const user = await database
+      .collection<{ id?: string; _id?: unknown }>("user")
+      .findOne({ email });
+    const userId =
+      user?.id ?? (user?._id ? String(user._id) : null);
+    if (!userId) return;
+    await database
+      .collection("session")
+      .updateMany(
+        { userId },
+        {
+          $set: {
+            createdAt: new Date(
+              Date.now() - 2 * 24 * 60 * 60 * 1000,
+            ),
+          },
+        },
+      );
+  } finally {
+    await client.close();
+  }
 }
 
-/** The same content as "bun run example". */
 export async function addExample(
   email: string,
 ): Promise<void> {

@@ -1,4 +1,4 @@
-import type { Pool } from "pg";
+import type { Db } from "mongodb";
 
 import type { Environment } from "@/configuration/environment";
 import type { AuthenticationModule } from "@/modules/authentication/authentication.module";
@@ -12,13 +12,13 @@ import { ApprovalsService } from "./services/approvals.service";
 
 export function createApprovalsModule({
   environment,
-  signInPool,
+  database,
   authentication,
   connections,
   spaces,
 }: {
   environment: Environment;
-  signInPool: Pool;
+  database: Db;
   authentication: AuthenticationModule;
   connections: ConnectionsModule;
   spaces: SpacesModule;
@@ -27,7 +27,7 @@ export function createApprovalsModule({
     authentication.authentication,
     environment.authenticationSecret,
     authentication.approvalContext,
-    new ApplicationsRepository(signInPool),
+    new ApplicationsRepository(database),
     connections.connectionsService,
     spaces.spacesService,
   );

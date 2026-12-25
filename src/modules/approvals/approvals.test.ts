@@ -9,6 +9,7 @@ import {
 
 import type { Connection } from "@/modules/connections/types/connections.types";
 import type { Space } from "@/modules/spaces/types/spaces.types";
+import { removeContent } from "@/test-support/sample-content";
 import {
   createTestApplication,
   type TestApplication,
@@ -41,9 +42,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  await test.database.owner.query(
-    'delete from auth."user"',
-  );
+  await removeContent(test.database.database);
   browser = test.openBrowser();
   await browser.signIn("ana@example.com");
   const [firstSpace] = await browser.read<Space[]>(

@@ -18,12 +18,10 @@ export interface TestApplication {
   environment: Environment;
   database: TestDatabase;
   emails: EmailMessage[];
-  /** A new browser, with nobody signed in. */
   openBrowser: () => TestBrowser;
   close: () => Promise<void>;
 }
 
-/** The whole server on a database of its own. */
 export async function createTestApplication(
   settings: Partial<Environment> = {},
 ): Promise<TestApplication> {
@@ -34,7 +32,10 @@ export async function createTestApplication(
     connectorUrl: `${APPLICATION_URL}/mcp`,
     isOnThisComputer: true,
     authenticationSecret: "only-for-tests-".repeat(4),
-    databaseUrls: database.connectionStrings,
+    mongodb: {
+      uri: database.uri,
+      databaseName: database.databaseName,
+    },
     google: null,
     email: null,
     allowedSignUpEmails: [],
@@ -44,7 +45,7 @@ export async function createTestApplication(
   const application = createApplication({
     environment,
     gateway: database.gateway,
-    signInPool: database.signInPool,
+    database: database.database,
     emailSender: {
       send: (message) => {
         emails.push(message);

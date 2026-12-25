@@ -1,4 +1,4 @@
-import type { Pool } from "pg";
+import type { Db } from "mongodb";
 
 import type { DatabaseGateway } from "@/database/database-gateway";
 import { createActivityModule } from "@/modules/activity/activity.module";
@@ -13,10 +13,10 @@ import { createSummariesModule } from "@/modules/summaries/summaries.module";
 /** Builds every module once, in the order of their needs. */
 export function createModules({
   gateway,
-  signInPool,
+  database,
 }: {
   gateway: DatabaseGateway;
-  signInPool: Pool;
+  database: Db;
 }) {
   const secrets = createSecretsModule();
   const spaces = createSpacesModule({ gateway, secrets });
@@ -27,7 +27,7 @@ export function createModules({
   });
   const connections = createConnectionsModule({
     gateway,
-    signInPool,
+    database,
     secrets,
   });
   const activity = createActivityModule({

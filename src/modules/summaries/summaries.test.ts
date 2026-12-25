@@ -75,7 +75,7 @@ const EXAMPLE_FACTS = [
   createFact({
     id: "f_9pvc4n2e",
     kind: "decision",
-    text: "The database is Postgres, because the team knows SQL.",
+    text: "The database is MongoDB, because our data fits documents cleanly.",
     sourceLabel: "Website",
     createdAt: "2026-12-03T06:00:00.000Z",
   }),
@@ -123,7 +123,7 @@ Where it stands
 - f_k7m2qd9x Payments work in test mode. (Claude, 20 Dec 2026)
 Decided
 - f_3hr8wz5t Launch is on 12 April 2027, because app review is slow. (ChatGPT, 24 Dec 2026, pinned)
-- f_9pvc4n2e The database is Postgres, because the team knows SQL. (Website, 3 Dec 2026)
+- f_9pvc4n2e The database is MongoDB, because our data fits documents cleanly. (Website, 3 Dec 2026)
 Still open
 - f_t6ya8k3m Choose a provider for refunds. (Grok, 22 Dec 2026)
 Preferences
@@ -243,8 +243,8 @@ describe("reading a summary", () => {
   afterAll(() => database.close());
 
   beforeEach(async () => {
-    await removeContent(database.owner);
-    await addSampleContent(database.owner);
+    await removeContent(database.database);
+    await addSampleContent(database.database);
   });
 
   it("holds facts of the project and about the person", async () => {
@@ -272,25 +272,46 @@ describe("reading a summary", () => {
         ],
       },
     });
-    const activity = await database.owner.query(
-      "select source_label, action, project_id, item_count from content.activity",
-    );
-    expect(activity.rows).toEqual([
+    const activity = await database.database
+      .collection("activity")
+      .find()
+      .toArray();
+    expect(activity).toMatchObject([
       {
-        source_label: "Claude",
+        sourceLabel: "Claude",
         action: "read",
-        project_id: "p_app",
-        item_count: 2,
+        projectId: "p_app",
+        itemCount: 2,
       },
     ]);
   });
 
   it("counts facts that don't fit under a heading", async () => {
-    await database.owner.query(
-      `insert into content.facts (id, space_id, project_id, kind, body, body_key, words, source_label)
-       select 'f_' || number, 's_work', 'p_app', 'status', 'Fact ' || number, 'fact ' || number, '{fact}', 'Claude'
-         from generate_series(1, 300) as number`,
-    );
+    await database.database
+      .collection("facts")
+      .insertMany(
+        Array.from({ length: 300 }, (_, index) => ({
+          _id: `f_${index + 1}` as never,
+          spaceId: "s_work",
+          subjectKey: "project:p_app",
+          projectId: "p_app",
+          aboutPerson: null,
+          kind: "status",
+          body: `Fact ${index + 1}`,
+          bodyKey: `fact ${index + 1}`,
+          words: ["fact"],
+          pinned: false,
+          savedBy: "u_ana",
+          savedVia: "c_claude",
+          sourceLabel: "Claude",
+          createdAt: new Date(),
+          endedAt: null,
+          endedReason: null,
+          replacedBy: null,
+          endedBy: null,
+          endedLabel: null,
+        })),
+      );
     const summary =
       await modules.summaries.summariesService.readSummaryForPerson(
         ANA.personId,

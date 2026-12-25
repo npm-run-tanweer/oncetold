@@ -242,7 +242,7 @@ function createPaths({
         },
         {
           title: "Tell it something",
-          text: "For example: “We decided on Postgres. Save that.” Every other assistant can read it from then on.",
+          text: "For example: “We decided on MongoDB. Save that.” Every other assistant can read it from then on.",
         },
       ],
     },

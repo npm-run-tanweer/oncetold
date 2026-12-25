@@ -44,8 +44,8 @@ beforeAll(async () => {
 afterAll(() => database.close());
 
 beforeEach(async () => {
-  await removeContent(database.owner);
-  await addSampleContent(database.owner);
+  await removeContent(database.database);
+  await addSampleContent(database.database);
 });
 
 describe("connections", () => {
@@ -212,13 +212,12 @@ describe("add-on keys", () => {
         "Codex",
         ["s_work"],
       );
-    const result = await database.owner.query<{
-      row: string;
-    }>(
-      "select row_to_json(connections)::text as row from content.connections",
-    );
+    const docs = await database.database
+      .collection("connections")
+      .find()
+      .toArray();
     expect(
-      result.rows.some(({ row }) => row.includes(key)),
+      docs.some((doc) => JSON.stringify(doc).includes(key)),
     ).toBe(false);
   });
 

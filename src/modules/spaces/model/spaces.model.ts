@@ -1,10 +1,6 @@
-import type { Generated, Selectable } from "kysely";
-
-export interface SpacesTable {
+export interface SpaceRow {
   id: string;
   ownerId: string;
   name: string;
-  createdAt: Generated<Date>;
+  createdAt: Date;
 }
-
-export type SpaceRow = Selectable<SpacesTable>;
