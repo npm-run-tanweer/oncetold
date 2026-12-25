@@ -4,35 +4,38 @@ import { product } from "./product";
 
 /** How people get the terminal tool and its add-on. */
 export interface AddOnSource {
-  /** Runs the tool without installing it. */
   command: string;
-  /** Installs it, so that its short name works. */
   installCommand: string;
-  /** Where Claude Code finds the add-on. */
   marketplace: string;
 }
 
+export type EmailSettings =
+  | {
+      provider: "brevo";
+      apiKey: string;
+      fromAddress: string;
+    }
+  | {
+      provider: "smtp";
+      serverUrl: string;
+      fromAddress: string;
+    };
+
 export interface Environment {
-  /** Where people open the website, without a final slash. */
   applicationUrl: string;
-  /** The address that assistants connect to. */
   connectorUrl: string;
   isOnThisComputer: boolean;
   authenticationSecret: string;
-  databaseUrls: {
-    website: string;
-    connector: string;
-    signIn: string;
+  mongodb: {
+    uri: string;
+    databaseName: string | undefined;
   };
   google: { clientId: string; clientSecret: string } | null;
-  email: { serverUrl: string; fromAddress: string } | null;
-  /** Empty when everyone may sign up. */
+  email: EmailSettings | null;
   allowedSignUpEmails: string[];
-  /** Null as long as the add-on isn't published. */
   addOn: AddOnSource | null;
 }
 
-/** What the pages show about this copy of the service. */
 export type ServiceDetails = Pick<
   Environment,
   "connectorUrl" | "isOnThisComputer" | "addOn"
@@ -53,11 +56,19 @@ const optionalSetting = z
 const environmentSchema = z.object({
   APPLICATION_URL: z.url(),
   AUTHENTICATION_SECRET: z.string().min(SHORTEST_SECRET),
-  DATABASE_WEBSITE_URL: z.url(),
-  DATABASE_CONNECTOR_URL: z.url(),
-  DATABASE_SIGN_IN_URL: z.url(),
+  MONGODB_URI: z
+    .string()
+    .trim()
+    .refine(
+      (value) =>
+        value.startsWith("mongodb://") ||
+        value.startsWith("mongodb+srv://"),
+      "Must start with mongodb:// or mongodb+srv://",
+    ),
+  MONGODB_DATABASE: optionalSetting,
   GOOGLE_CLIENT_ID: optionalSetting,
   GOOGLE_CLIENT_SECRET: optionalSetting,
+  BREVO_API_KEY: optionalSetting,
   EMAIL_SERVER_URL: optionalSetting,
   EMAIL_FROM_ADDRESS: optionalSetting,
   ALLOWED_SIGN_UP_EMAILS: optionalSetting,
@@ -67,10 +78,6 @@ const environmentSchema = z.object({
 
 type SettingValues = z.infer<typeof environmentSchema>;
 
-/**
- * Checks the settings once, when the service starts, so
- * that a missing one is reported by name straight away.
- */
 export function readEnvironment(
   source: Record<string, string | undefined> = process.env,
 ): Environment {
@@ -102,7 +109,7 @@ export function readEnvironment(
   const email = readEmailSettings(settings);
   if (!isOnThisComputer && !google && !email) {
     throw new Error(
-      "Nobody could sign in. Set EMAIL_SERVER_URL and EMAIL_FROM_ADDRESS, or GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.",
+      "Nobody could sign in. Set BREVO_API_KEY (or EMAIL_SERVER_URL) and EMAIL_FROM_ADDRESS, or GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.",
     );
   }
 
@@ -111,10 +118,9 @@ export function readEnvironment(
     connectorUrl: `${applicationUrl.origin}${product.connectorPath}`,
     isOnThisComputer,
     authenticationSecret: settings.AUTHENTICATION_SECRET,
-    databaseUrls: {
-      website: settings.DATABASE_WEBSITE_URL,
-      connector: settings.DATABASE_CONNECTOR_URL,
-      signIn: settings.DATABASE_SIGN_IN_URL,
+    mongodb: {
+      uri: settings.MONGODB_URI,
+      databaseName: settings.MONGODB_DATABASE ?? undefined,
     },
     google,
     email,
@@ -136,19 +142,25 @@ function readGoogleSettings(
 function readEmailSettings(
   settings: SettingValues,
 ): Environment["email"] {
-  const serverUrl = settings.EMAIL_SERVER_URL;
   const fromAddress = settings.EMAIL_FROM_ADDRESS;
-  return serverUrl && fromAddress
-    ? { serverUrl, fromAddress }
-    : null;
+  if (!fromAddress) return null;
+  if (settings.BREVO_API_KEY) {
+    return {
+      provider: "brevo",
+      apiKey: settings.BREVO_API_KEY,
+      fromAddress,
+    };
+  }
+  if (settings.EMAIL_SERVER_URL) {
+    return {
+      provider: "smtp",
+      serverUrl: settings.EMAIL_SERVER_URL,
+      fromAddress,
+    };
+  }
+  return null;
 }
 
-/**
- * An unpublished package is never named on a public address,
- * because a stranger could publish something under that
- * name. On your own computer, the guides show the names
- * that are planned, so they read as they will for everyone.
- */
 function readAddOnSource(
   settings: SettingValues,
   isOnThisComputer: boolean,

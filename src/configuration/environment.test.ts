@@ -5,9 +5,7 @@ import { readEnvironment } from "./environment";
 const LOCAL_SETTINGS = {
   APPLICATION_URL: "http://localhost:3000",
   AUTHENTICATION_SECRET: "a".repeat(32),
-  DATABASE_WEBSITE_URL: "postgres://website:a@db/facts",
-  DATABASE_CONNECTOR_URL: "postgres://connector:a@db/facts",
-  DATABASE_SIGN_IN_URL: "postgres://sign_in:a@db/facts",
+  MONGODB_URI: "mongodb://127.0.0.1:27017/oncetold",
 };
 const EMAIL_SETTINGS = {
   EMAIL_SERVER_URL:
@@ -26,11 +24,9 @@ describe("the settings", () => {
       readEnvironment({
         ...LOCAL_SETTINGS,
         AUTHENTICATION_SECRET: "too short",
-        DATABASE_WEBSITE_URL: undefined,
+        MONGODB_URI: undefined,
       }),
-    ).toThrow(
-      /AUTHENTICATION_SECRET, DATABASE_WEBSITE_URL/,
-    );
+    ).toThrow(/AUTHENTICATION_SECRET, MONGODB_URI/);
   });
 
   it("need no way to send codes on this computer", () => {
@@ -99,5 +95,20 @@ describe("the settings", () => {
       "ana@example.com",
       "b@c.de",
     ]);
+  });
+
+  it("supports Brevo API key when configured", () => {
+    const environment = readEnvironment({
+      ...LOCAL_SETTINGS,
+      APPLICATION_URL: "https://facts.example.com",
+      BREVO_API_KEY: "xkeysib-example",
+      EMAIL_FROM_ADDRESS: "hello@example.com",
+    });
+
+    expect(environment.email).toEqual({
+      provider: "brevo",
+      apiKey: "xkeysib-example",
+      fromAddress: "hello@example.com",
+    });
   });
 });

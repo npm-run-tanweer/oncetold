@@ -1,6 +1,7 @@
 import type { Environment } from "@/configuration/environment";
 
 import type { EmailSender } from "../types/authentication.types";
+import { BrevoEmailSender } from "./brevo-email-sender";
 import { LocalEmailSender } from "./local-email-sender";
 import { ServerEmailSender } from "./server-email-sender";
 
@@ -8,7 +9,13 @@ export function createEmailSender({
   email,
   isOnThisComputer,
 }: Environment): EmailSender {
-  if (email) {
+  if (email?.provider === "brevo") {
+    return new BrevoEmailSender(
+      email.apiKey,
+      email.fromAddress,
+    );
+  }
+  if (email?.provider === "smtp") {
     return new ServerEmailSender(
       email.serverUrl,
       email.fromAddress,
