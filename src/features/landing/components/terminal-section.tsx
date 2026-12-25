@@ -18,7 +18,7 @@ import {
   terminalTexts,
 } from "../content/terminal";
 
-/** Everything the command line tool can do, played back. */
+/** Compact interactive terminal walkthrough. */
 export function TerminalSection() {
   const { addOn } = useServiceDetails();
   const [lessonKey, setLessonKey] = useState("tell");
@@ -30,15 +30,15 @@ export function TerminalSection() {
     <section
       className={combineClassNames(
         sectionWidthStyle,
-        "pt-28 sm:pt-44",
+        "pt-20 sm:pt-28",
       )}
     >
       <SectionHeading
         title={terminalTexts.title}
         text={terminalTexts.text}
       />
-      <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-3 sm:mt-14 lg:grid-cols-[5fr_8fr] lg:gap-4">
-        <div className="flex flex-col justify-between gap-5">
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-3 sm:mt-10 lg:grid-cols-[5fr_8fr] lg:gap-4">
+        <div className="flex flex-col justify-between gap-4">
           <RadioGroup.Root
             aria-label={terminalTexts.choiceLabel}
             value={lessonKey}
@@ -49,31 +49,31 @@ export function TerminalSection() {
               <RadioGroup.Item
                 key={key}
                 value={key}
-                className="group cursor-pointer rounded-lg border border-transparent px-4 py-2.5 text-left transition-colors duration-150 hover:bg-panel focus-visible:outline-offset-0 data-[state=checked]:border-accent-border data-[state=checked]:bg-accent-panel"
+                className="group cursor-pointer rounded-lg border border-transparent px-3.5 py-2 text-left transition-colors duration-150 hover:bg-panel focus-visible:outline-offset-0 data-[state=checked]:border-accent-border data-[state=checked]:bg-accent-panel"
               >
-                <span className="block text-lg tracking-[-0.02em] text-muted-foreground transition-colors duration-150 group-hover:text-foreground group-data-[state=checked]:text-foreground">
+                <span className="block text-sm tracking-[-0.01em] text-muted-foreground transition-colors duration-150 group-hover:text-foreground group-data-[state=checked]:text-foreground">
                   {title}
                 </span>
-                <span className="block text-[0.9375rem] leading-snug text-muted-foreground">
+                <span className="block text-xs leading-snug text-muted-foreground">
                   {text}
                 </span>
               </RadioGroup.Item>
             ))}
           </RadioGroup.Root>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-4">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-3.5">
             {addOn ? (
               <CopyField
                 text={addOn.command}
                 label={terminalTexts.copy}
               />
             ) : (
-              <p className="text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {terminalTexts.comingSoon}
               </p>
             )}
             <Link
               href={publicPages.commandLine.address}
-              className="w-fit rounded-sm underline decoration-border-strong underline-offset-4 hover:decoration-foreground"
+              className="w-fit rounded-sm text-xs underline decoration-border-strong underline-offset-4 hover:decoration-foreground"
             >
               {terminalTexts.reference}
             </Link>
@@ -87,7 +87,7 @@ export function TerminalSection() {
           <TerminalSession
             key={lessonKey}
             lines={lesson?.lines ?? []}
-            className="min-h-88 flex-1 p-5 sm:p-7"
+            className="min-h-68 flex-1 p-4 sm:p-5"
           />
         </CodeWindow>
       </div>

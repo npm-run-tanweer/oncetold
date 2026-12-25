@@ -40,7 +40,7 @@ const ENTRANCE = findCentre(0, STOPS);
 const EXIT = findCentre(routeStops.length - 1, STOPS);
 
 const nodeStyle =
-  "flex h-14 w-full items-center gap-3 rounded-lg border px-4 text-left lg:h-full";
+  "flex h-12 w-full items-center gap-2.5 rounded-lg border px-3 text-left text-xs lg:h-full";
 
 /**
  * The whole product as one picture: a fact goes in on the
@@ -86,7 +86,7 @@ export function FactRouteSection() {
     <section
       className={combineClassNames(
         sectionWidthStyle,
-        "pt-24 sm:pt-36",
+        "pt-20 sm:pt-28",
       )}
     >
       <SectionHeading
@@ -95,7 +95,7 @@ export function FactRouteSection() {
       />
       <div
         ref={pictureReference}
-        className="mt-10 grid gap-3 sm:mt-14 lg:h-[36rem] lg:grid-cols-[13rem_6rem_minmax(0,1fr)_6rem_13rem] lg:gap-0"
+        className="mt-8 grid gap-3 sm:mt-10 lg:h-[29rem] lg:grid-cols-[11.5rem_4.5rem_minmax(0,1fr)_4.5rem_11.5rem] lg:gap-0"
       >
         <ul
           aria-label={factRouteTexts.tellersLabel}
@@ -245,10 +245,10 @@ function Stop({
           <StopMark quarters={position} />
         </span>
         <div className="grid gap-1">
-          <h3 className="text-lg leading-tight tracking-[-0.02em]">
+          <h3 className="text-sm leading-tight tracking-[-0.01em]">
             {title}
           </h3>
-          <p className="text-[0.9375rem] leading-snug text-muted-foreground">
+          <p className="text-xs leading-snug text-muted-foreground">
             {text}
           </p>
         </div>

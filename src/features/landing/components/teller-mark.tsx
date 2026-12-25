@@ -1,5 +1,5 @@
 import { AssistantLogo } from "@/components/assistants/assistant-logo";
-import { FlatShape } from "@/components/shapes/flat-shape";
+import { PageIcon } from "@/components/icons/page-icon";
 import { assistants } from "@/configuration/assistants";
 
 import {
@@ -13,14 +13,17 @@ export function findTellerName(teller: Teller): string {
     : assistants[teller].name;
 }
 
-/** An assistant's logo, or the prompt of a terminal. */
+/** An assistant's logo, or a crisp terminal icon. */
 export function TellerMark({ teller }: { teller: Teller }) {
   return teller === "terminal" ? (
-    <FlatShape shape="prompt" className="size-5 shrink-0" />
+    <PageIcon
+      pageKey="commandLine"
+      className="size-4.5 shrink-0"
+    />
   ) : (
     <AssistantLogo
       assistantKey={teller}
-      className="size-5 shrink-0"
+      className="size-4.5 shrink-0"
     />
   );
 }

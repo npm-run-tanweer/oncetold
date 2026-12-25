@@ -24,7 +24,7 @@ export function FeaturesSection() {
     <section
       className={combineClassNames(
         sectionWidthStyle,
-        "pt-28 sm:pt-44",
+        "pt-20 sm:pt-28",
       )}
     >
       <h2
@@ -35,7 +35,7 @@ export function FeaturesSection() {
       >
         {featuresTexts.title}
       </h2>
-      <div className="mt-10 grid gap-3 sm:mt-14 lg:grid-cols-12 lg:gap-4">
+      <div className="mt-8 grid gap-3 sm:mt-10 lg:grid-cols-12">
         <Feature {...changes} className="lg:col-span-7">
           <ChangesPicture />
         </Feature>
@@ -70,18 +70,18 @@ function Feature({
   return (
     <article
       className={combineClassNames(
-        "flex flex-col justify-between gap-8 rounded-xl border bg-panel p-6 transition-colors duration-200 hover:border-accent-border sm:p-8",
+        "flex flex-col justify-between gap-6 rounded-xl border bg-panel p-5 transition-colors duration-200 hover:border-accent-border sm:p-6",
         className,
       )}
     >
-      <div className="flex min-h-52 flex-col justify-center lg:min-h-64">
+      <div className="flex min-h-40 flex-col justify-center lg:min-h-48">
         {children}
       </div>
-      <div className="grid gap-2">
-        <h3 className="text-2xl leading-tight tracking-[-0.03em]">
+      <div className="grid gap-1.5">
+        <h3 className="text-lg leading-tight tracking-[-0.02em]">
           {title}
         </h3>
-        <p className="max-w-[34rem] leading-relaxed text-muted-foreground">
+        <p className="max-w-[34rem] text-[0.8125rem] leading-relaxed text-muted-foreground">
           {text}
         </p>
       </div>
@@ -116,9 +116,9 @@ function ChangesPicture() {
             </span>
             <span
               className={combineClassNames(
-                "flex-1",
+                "flex-1 text-[0.8125rem]",
                 isCurrent
-                  ? "text-lg tracking-[-0.02em] lg:text-xl"
+                  ? "tracking-[-0.01em] text-foreground"
                   : "line-through decoration-border-strong",
               )}
             >

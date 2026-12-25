@@ -8,7 +8,6 @@ import {
   sectionTitleStyle,
   sectionWidthStyle,
 } from "@/components/page/section-styles";
-import { MorphingShape } from "@/components/shapes/morphing-shape";
 
 import { sectionIds } from "../content/section-ids";
 import {
@@ -25,14 +24,12 @@ export function StepsSection() {
   const [openKey, setOpenKey] =
     useState<StepKey>("connect");
   const sectionKey = useId();
-  const openStep =
-    steps.find(({ key }) => key === openKey) ?? steps[0];
   return (
     <section
       id={sectionIds.steps}
       className={combineClassNames(
         sectionWidthStyle,
-        "scroll-mt-0 pt-28 sm:pt-36",
+        "scroll-mt-0 pt-20 sm:pt-28",
       )}
     >
       <h2
@@ -43,7 +40,7 @@ export function StepsSection() {
       >
         {stepsTexts.title}
       </h2>
-      <div className="mt-10 grid overflow-hidden rounded-xl border lg:h-[clamp(27rem,calc(100svh-14rem),36rem)] lg:grid-cols-[5fr_7fr] lg:rounded-xl">
+      <div className="mt-8 grid overflow-hidden rounded-xl border lg:h-[clamp(23rem,calc(100svh-18rem),30rem)] lg:grid-cols-[5fr_7fr]">
         <ol className="grid content-start lg:content-stretch lg:border-r">
           {steps.map(({ key, title, text }) => {
             const isOpen = key === openKey;
@@ -68,9 +65,9 @@ export function StepsSection() {
                     aria-controls={panelId}
                     onClick={() => setOpenKey(key)}
                     className={combineClassNames(
-                      "flex-1 cursor-pointer px-6 pt-6 pb-6 text-left text-xl leading-tight tracking-[-0.03em] transition-colors duration-150 focus-visible:-outline-offset-2 lg:px-8 lg:pt-5 lg:pb-5",
+                      "flex-1 cursor-pointer px-5 py-4 text-left text-[0.9375rem] leading-tight tracking-[-0.02em] transition-colors duration-150 focus-visible:-outline-offset-2",
                       isOpen
-                        ? "lg:pb-2"
+                        ? "lg:pb-1.5"
                         : "text-muted-foreground hover:text-foreground",
                     )}
                   >
@@ -80,9 +77,9 @@ export function StepsSection() {
                 <div
                   id={panelId}
                   hidden={!isOpen}
-                  className="px-6 pb-6 lg:px-8"
+                  className="px-5 pb-4"
                 >
-                  <p className="max-w-[28rem] leading-relaxed text-muted-foreground">
+                  <p className="max-w-[26rem] text-[0.8125rem] leading-relaxed text-muted-foreground">
                     {text}
                   </p>
                   <div className="-mx-3 mt-6 lg:hidden">
@@ -93,10 +90,10 @@ export function StepsSection() {
             );
           })}
         </ol>
-        <div className="relative hidden overflow-hidden bg-accent-panel lg:grid">
-          <MorphingShape
-            shape={openStep?.shape ?? "plug"}
-            className="absolute -top-[6%] -right-[12%] h-[112%] text-accent-border/50"
+        <div className="relative hidden overflow-hidden bg-panel/60 lg:grid">
+          <div
+            aria-hidden
+            className="runtime-grid pointer-events-none absolute inset-0"
           />
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.div

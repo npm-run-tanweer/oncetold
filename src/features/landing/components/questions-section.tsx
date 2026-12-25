@@ -15,7 +15,7 @@ export function QuestionsSection() {
     <section
       className={combineClassNames(
         sectionWidthStyle,
-        "grid gap-12 py-28 sm:py-44 lg:grid-cols-[5fr_7fr] lg:gap-20",
+        "grid gap-10 py-20 sm:py-28 lg:grid-cols-[5fr_7fr] lg:gap-16",
       )}
     >
       <h2 className={sectionTitleStyle}>

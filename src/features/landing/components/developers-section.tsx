@@ -9,8 +9,7 @@ import { HighlightedCode } from "@/components/code/highlighted-code";
 import { combineClassNames } from "@/components/helpers/combine-class-names";
 import { SectionHeading } from "@/components/page/section-heading";
 import { sectionWidthStyle } from "@/components/page/section-styles";
-import { FlatShape } from "@/components/shapes/flat-shape";
-import { pageShapes } from "@/components/shapes/flat-shapes";
+import { PageIcon } from "@/components/icons/page-icon";
 import { SegmentedChoice } from "@/components/user-interface/segmented-choice";
 import { publicPages } from "@/configuration/public-pages";
 
@@ -21,7 +20,7 @@ import {
 } from "../content/developers";
 
 const codeStyle =
-  "flex-1 overflow-x-auto p-5 font-mono text-[0.8125rem] leading-[1.75] whitespace-pre sm:p-6 sm:text-sm sm:leading-[1.75] lg:min-h-84";
+  "flex-1 overflow-x-auto p-4 font-mono text-[0.75rem] leading-[1.7] whitespace-pre sm:p-5 sm:text-[0.8125rem] sm:leading-[1.7] lg:min-h-68";
 
 /** What you send, what comes back, and where to read on. */
 export function DevelopersSection() {
@@ -36,7 +35,7 @@ export function DevelopersSection() {
     <section
       className={combineClassNames(
         sectionWidthStyle,
-        "pt-28 sm:pt-44",
+        "pt-20 sm:pt-28",
       )}
     >
       <SectionHeading
@@ -51,7 +50,7 @@ export function DevelopersSection() {
           value: key,
           label,
         }))}
-        className="mt-10 sm:mt-14"
+        className="mt-8 sm:mt-10"
       />
       <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[7fr_5fr]">
         <CodeWindow
@@ -93,11 +92,11 @@ export function DevelopersSection() {
           <li key={key}>
             <Link
               href={publicPages[key].address}
-              className="flex h-full items-center gap-3.5 rounded-lg border px-5 py-4.5 transition-colors duration-150 hover:border-accent-border hover:bg-accent-panel"
+              className="flex h-full items-center gap-3 rounded-lg border px-4 py-3 text-sm transition-colors duration-150 hover:border-accent-border hover:bg-accent-panel"
             >
-              <FlatShape
-                shape={pageShapes[key]}
-                className="size-5 text-accent"
+              <PageIcon
+                pageKey={key}
+                className="size-4 text-accent"
               />
               {publicPages[key].name}
             </Link>
