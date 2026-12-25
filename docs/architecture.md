@@ -29,7 +29,7 @@ The assistants do the thinking and our service does the remembering. Each assist
  +-----------------------------------------------------------------------+
                                    |
                                    v
-           One Postgres database, which checks access a second time
+           One MongoDB database with scoped access checks
 ```
 
 ## What the design has to respect
@@ -134,9 +134,9 @@ The project named in a request decides the space. If the name fits two projects,
 
 ### 5. Access is checked twice
 
-An assistant never tells us who it is or what it may open. Both come from the stored connection. The rules use it to pick the space, and Postgres then applies its own row-level rules and refuses anything the connection may not open. The connector also uses a database user that has no right to delete or rewrite facts. One mistake in our code shouldn't be enough to leak or lose anything.
+An assistant never tells us who it is or what it may open. Both come from the stored connection. `DatabaseGateway.runAs` resolves the allowed space ids on every request and every repository filters strictly against them; connections also cannot delete facts or rewrite fact text. One mistake in a caller shouldn't be enough to leak or lose anything.
 
-The tests try to read, save, move and delete across spaces, against a real Postgres, on every run.
+The tests try to read, save, move and delete across spaces, against MongoDB (`mongodb-memory-server`), on every run.
 
 ### 6. One database, and search by words
 
@@ -206,7 +206,7 @@ Three things we can't promise, and should tell people plainly:
 
 ## Where it runs
 
-It starts in one region near the first users: two copies of the service behind a load balancer, and a managed Postgres with a standby and continuous backups. A separate staging copy, with its own address and database, lets us try changes with real assistants first.
+It starts in one region near the first users: two copies of the service behind a load balancer, and a managed MongoDB replica set (e.g. Atlas) with continuous backups. A separate staging copy, with its own address and database, lets us try changes with real assistants first.
 
 ## Ready for teams
 
@@ -225,10 +225,10 @@ Stage 1 already records who saved each fact, keeps facts about a person apart fr
 ## Picked while building
 
 - **One Next.js program** holds the website, the API, the connector and the sign-in. Its server side is a Hono application made of modules, one per subject. Each module has its own routes, controllers, services, repository, model, domain rules and types.
-- **Libraries on the server:** Zod checks every input, and Kysely writes the queries.
+- **Libraries on the server:** Zod checks every input, and the official `mongodb` driver writes the queries (with `src/database/ensure-indexes.ts` managing unique and partial indexes).
 - **Name:** Oncetold. It was only looked up on the web, not checked legally.
 - **Look:** a dark, violet-black terminal look with a light version, flat, with thin type. Violet is the only accent, and other colours say which assistant a fact came from. Geist is the typeface, with its pixel style for the main title and its mono style for code and small labels. It uses Tailwind CSS, shadcn's parts rewritten without shadows, Recharts, Rune Icons and morphicons. The public pages also use GSAP, Motion and Lenis.
 - **Runtime:** Bun runs the scripts, the tests and the service. The terminal tool runs on Node, because the people who use it have that.
-- **Tests:** Vitest against a real Postgres, and Playwright in a real browser.
+- **Tests:** Vitest against an isolated in-memory MongoDB (`mongodb-memory-server`), and Playwright in a real browser.
 
 Still open: the hosting, email and monitoring services. They have to meet "Where it runs" and the limits in system-design.md.

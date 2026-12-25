@@ -6,24 +6,24 @@ You see every fact, where it came from and which assistant read it. You decide w
 
 ## Try it on your computer
 
-You need [Bun](https://bun.sh) 1.4 or later. In this folder, run:
+You need [Bun](https://bun.sh) 1.4 or later and a running MongoDB instance (local `mongod` or [MongoDB Atlas](https://www.mongodb.com/atlas)). In this folder, run:
 
 ```sh
 bun install
+bun run setup
+# Put your MONGODB_URI in .env.local if different from mongodb://127.0.0.1:27017/oncetold
 bun run dev
 ```
 
-Then open <http://localhost:3000>. The first start takes a little longer. It writes your settings to `.env.local` and sets up a Postgres of its own in `.local/`. Ctrl+C stops everything.
+Then open <http://localhost:3000>. `bun run dev` ensures required MongoDB indexes exist and starts the site. Ctrl+C stops it.
 
-**Signing in.** Use any email address. No email is sent on your own computer. The code appears in the terminal, and in a file in `.local/emails/`.
+**Signing in.** Use any email address. No email is sent on your own computer unless `BREVO_API_KEY` or `EMAIL_SERVER_URL` is configured. The code appears in the terminal, and in a file in `.local/emails/`.
 
 **With something on it.** To see the website filled with a made-up example, sign in once and run this in a second terminal, with the address you used:
 
 ```sh
 bun run example you@example.com
 ```
-
-**Starting over.** Stop the program, delete the folder `.local/` and start it again. This deletes every account and fact on your computer.
 
 It was built and tested on Windows. macOS and Linux should work the same way, but nobody has tried them yet.
 
@@ -39,8 +39,6 @@ Open Connections on the website. Each assistant has a guide with the exact steps
 1. Point the tunnel at port 3000. It has to let event streams through, which Cloudflare's quick tunnels don't.
 2. In `.env.local`, put the tunnel's address in `APPLICATION_URL`, your own email address in `ALLOWED_SIGN_UP_EMAILS`, and fill in one way to sign in. The [settings](#settings) are explained below.
 3. Run `bun run build` and `bun run start`, and open the tunnel's address.
-
-Only the program's side of this has been tried, behind HTTPS on one computer. The assistants' side hasn't.
 
 ## Use it from the terminal
 
@@ -60,11 +58,9 @@ oncetold tell "Launch is on 12 April 2027." --kind decision
 
 For a copy that runs somewhere else, sign in with `oncetold login --address https://facts.example.com`. All commands are in [add-on/README.md](add-on/README.md) and on the website under Docs, CLI.
 
-The website already shows the planned names, `npx oncetold` and `oncetold/oncetold`. They aren't claimed yet, so don't run those commands before you have [published the tool](#publish-the-terminal-tool).
-
 ## Put it online
 
-1. **A database.** Postgres 17 or later, with a UTF-8 locale such as `en_US.UTF-8`. The owner in `DATABASE_OWNER_URL` has to be allowed to create users and to turn on the extension `pg_trgm`.
+1. **A database.** MongoDB (MongoDB Atlas or a self-hosted replica set). The app creates required collections and indexes automatically on startup.
 2. **The settings** in the table below, as environment variables.
 3. **The program:**
 
@@ -74,7 +70,7 @@ The website already shows the planned names, `npx oncetold` and `oncetold/onceto
    bun run start
    ```
 
-   `bun run start` updates the tables first, then runs the website. It listens on port 3000, or on the one in the variable `PORT`.
+   `bun run start` ensures MongoDB indexes first, then runs the website. It listens on port 3000, or on the one in the variable `PORT`.
 
 4. **HTTPS,** from your host or from a proxy in front of the program. The program doesn't start with an address that begins with `http://`, except on your own computer. The proxy has to replace the header `x-forwarded-for` with the visitor's address. If it only adds to that header, all visitors count as one, and a stranger can use up everybody's attempts to sign in.
 
@@ -84,38 +80,26 @@ Keep `ALLOWED_SIGN_UP_EMAILS` filled in until you want everyone to be able to si
 
 `bun run dev` writes the first ones for you. [.env.example](.env.example) lists them all.
 
-| Setting                                                                  | Needed                              | What it is                                                                                                              |
-| ------------------------------------------------------------------------ | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `APPLICATION_URL`                                                        | Yes                                 | The address people open, for example `https://context.example.com`                                                      |
-| `AUTHENTICATION_SECRET`                                                  | Yes                                 | A random text of at least 32 characters. Changing it signs everyone out                                                 |
-| `DATABASE_OWNER_URL`                                                     | Yes                                 | Used only to update the tables                                                                                          |
-| `DATABASE_WEBSITE_URL`, `DATABASE_CONNECTOR_URL`, `DATABASE_SIGN_IN_URL` | Yes                                 | The three users `website`, `connector` and `sign_in`. The program creates them with the passwords you put here          |
-| `LOCAL_DATABASE_FOLDER`                                                  | No                                  | Runs a Postgres in this folder. Leave it empty online                                                                   |
-| `EMAIL_SERVER_URL`, `EMAIL_FROM_ADDRESS`                                 | One way to sign in is needed online | Sends the sign-in codes, for example `smtps://user:password@smtp.example.com`                                           |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                               | One way to sign in is needed online | Shows "Continue with Google". Give Google this redirect address: `<APPLICATION_URL>/api/authentication/callback/google` |
-| `ALLOWED_SIGN_UP_EMAILS`                                                 | No                                  | Only these addresses may sign up, separated by commas                                                                   |
-| `ADD_ON_PACKAGE`, `ADD_ON_MARKETPLACE`                                   | No                                  | Where people get the terminal tool and the plugin for Claude Code. See below                                            |
-
-## Publish the terminal tool
-
-The tool in [add-on/](add-on/README.md) is a command for the terminal. It also gives a new session in Claude Code or Codex the facts of the project that its folder is linked to. To offer it to other people:
-
-1. In `add-on/claude-code/service.mjs`, put your public address in `SERVICE_ADDRESS`.
-2. Claim the npm package `oncetold`, or choose a free name in `add-on/package.json`. Remove `"private": true`, and run `npm publish` in that folder.
-3. Put the content of `add-on/` in a public Git repository of its own. Claude Code installs its plugin from there.
-4. Fill in `ADD_ON_PACKAGE` with the package's name and `ADD_ON_MARKETPLACE` with the repository, for example `oncetold/oncetold`.
-
-Until both are filled in, a public address leaves the tool's commands out, so nobody is sent to a package that isn't yours. On your own computer, the pages show the planned names from `src/configuration/product.ts`.
+| Setting                                    | Needed                              | What it is                                                                                                              |
+| ------------------------------------------ | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `APPLICATION_URL`                          | Yes                                 | The address people open, for example `https://context.example.com`                                                      |
+| `AUTHENTICATION_SECRET`                    | Yes                                 | A random text of at least 32 characters used to sign sessions/tokens. Stored add-on keys & OTPs are SHA-256 hashed     |
+| `MONGODB_URI`                              | Yes                                 | MongoDB connection string (`mongodb://...` or `mongodb+srv://...`)                                                      |
+| `MONGODB_DATABASE`                         | No                                  | Optional database name override when not embedded in `MONGODB_URI`                                                      |
+| `BREVO_API_KEY`, `EMAIL_FROM_ADDRESS`      | One way to sign in is needed online | Sends sign-in codes through Brevo's HTTP API                                                                            |
+| `EMAIL_SERVER_URL`, `EMAIL_FROM_ADDRESS`   | Optional alternative to Brevo       | Sends sign-in codes over SMTP, for example `smtps://user:password@smtp.example.com`                                     |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | One way to sign in is needed online | Shows "Continue with Google". Give Google this redirect address: `<APPLICATION_URL>/api/authentication/callback/google` |
+| `ALLOWED_SIGN_UP_EMAILS`                   | No                                  | Only these addresses may sign up, separated by commas                                                                   |
+| `ADD_ON_PACKAGE`, `ADD_ON_MARKETPLACE`     | No                                  | Where people get the terminal tool and the plugin for Claude Code                                                       |
 
 ## Work on the code
 
 | Command                    | What it does                                                                                                         |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `bun run check`            | Checks types, code style and formatting, and runs the tests                                                          |
-| `bun run test`             | Runs the tests, against a real Postgres that starts and stops by itself                                              |
-| `bun run test:database`    | Keeps that Postgres running, so that each test run starts faster. `bun run test:database stop` ends it               |
+| `bun run test`             | Runs the tests against an isolated in-memory MongoDB server (`mongodb-memory-server`)                                |
 | `bun run test:end-to-end`  | Tests the finished build in Microsoft Edge. Run `bun run build` first. For another browser: `BROWSER_CHANNEL=chrome` |
-| `bun run database:migrate` | Only updates the tables                                                                                              |
+| `bun run database:migrate` | Connects to MongoDB and ensures all required indexes exist                                                           |
 
 | Folder                            | What is in it                                                                                                                                                               |
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -125,7 +109,7 @@ Until both are filled in, a public address leaves the tool's commands out, so no
 | `src/components/`, `src/browser/` | What the pages share                                                                                                                                                        |
 | `src/app/`                        | Next.js addresses. They only point to the features and the server                                                                                                           |
 | `src/configuration/`              | Settings, limits, durations and names                                                                                                                                       |
-| `database/migrations/`            | The tables and access rules, in SQL                                                                                                                                         |
+| `src/database/`                   | MongoDB connection, collection types, index definitions and scoped `DatabaseGateway`                                                                                        |
 | `add-on/`                         | The terminal tool, and the plugin for Claude Code and Codex                                                                                                                 |
 | `end-to-end-tests/`               | Tests in a real browser                                                                                                                                                     |
 

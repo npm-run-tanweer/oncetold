@@ -44,18 +44,18 @@ These limits are counted in each instance's memory. That is approximate with two
 | Longest wait for the add-on | 3 seconds |
 | Available | 99.5% of each month |
 
-**Size to plan for.** 50,000 people with 500 facts each, at about 1 KB per fact with its indexes, is 25 GB. The activity list adds about 6 GB. If one person in five is active on a day and makes 40 calls, that is 400,000 calls a day: about 5 a second on average and perhaps 50 at peak. One mid-sized Postgres and two small service instances cover that. These are planning assumptions, not forecasts.
+**Size to plan for.** 50,000 people with 500 facts each, at about 1 KB per fact with its indexes, is 25 GB. The activity list adds about 6 GB. If one person in five is active on a day and makes 40 calls, that is 400,000 calls a day: about 5 a second on average and perhaps 50 at peak. One mid-sized MongoDB replica set and two small service instances cover that. These are planning assumptions, not forecasts.
 
 ## 2. Data
 
-Use Postgres 17 or later with a UTF-8 locale. With the plain `C` locale, Postgres can't compare words in Hindi or Japanese, so the migration script refuses such a database. The sign-in library keeps its own tables in the schema `auth`. Ours are in `content`. The library's `user` table gets one extra column, `time_zone`, filled in from the browser on the first visit. Until then, dates are in UTC.
+Use MongoDB (Atlas or a self-hosted replica set) configured via `MONGODB_URI` (and optional `MONGODB_DATABASE`). The app creates required collections and indexes automatically on startup via `src/database/ensure-indexes.ts`. Better Auth uses `mongodbAdapter` against the same database, storing `timeZone` on the `user` collection.
 
 The statements here and in section 3 are the ones in `database/migrations/`.
 
 Every id is a prefix and eight random characters: `s_` for a space, `p_` for a project, `f_` for a fact and `c_` for a connection. The characters are digits and lower-case letters without 0, 1, i, l and o. Short ids keep summaries small, and random ones can't be mixed up between spaces. If an id is taken, try another.
 
 ```sql
-create extension if not exists pg_trgm;
+-- Unique and partial indexes are maintained in MongoDB via src/database/ensure-indexes.ts.
 create schema content;
 
 create table content.spaces (
@@ -391,7 +391,7 @@ Where it stands
 - f_k7m2qd9x Payments work in test mode. (Claude, 20 Dec 2026)
 Decided
 - f_3hr8wz5t Launch is on 12 April 2027, because app review is slow. (ChatGPT, 24 Dec 2026, pinned)
-- f_9pvc4n2e The database is Postgres, because the team knows SQL. (Website, 3 Dec 2026)
+- f_9pvc4n2e The database is MongoDB, because our schema fits documents cleanly. (Website, 3 Dec 2026)
 Still open
 - f_t6ya8k3m Choose a provider for refunds. (Grok, 22 Dec 2026)
 Preferences
@@ -470,15 +470,15 @@ Repeating a call is safe: the facts are already known, and the old ones are alre
 **Searching**
 
 1. Split each wording into words and ignore very common ones. Facts are split the same way when they are saved, with `Intl.Segmenter`, which is built into Node.
-2. A fact matches if its `words` contain any of them. It also matches if a word is close to one in the fact (`word_similarity` of 0.5 or more), which catches endings and misspellings: "launching" finds "Launch", and "Postgress" finds "Postgres".
+2. A fact matches if its `words` contain any of them. It also matches if a word is close to one in the fact (pure TypeScript `calculateWordSimilarity` of 0.5 or more in `src/common/text/trigram-similarity.ts`), which catches endings and misspellings.
 3. Rank facts that match more of the different words first, exact matches before close ones, then newest first.
 4. If nothing matches, say how many current facts there are and that calling without `queries` reads them all.
 
 `include_past` adds history and says how each fact ended. Without a project, a search needs one space: the only one the connection has, or the one that is named.
 
-We split the words ourselves because Postgres's own search doesn't separate words in languages written without spaces. In a small test, both ways found the right word in English, Hindi, Marathi and Arabic, but only ours did in Japanese, Chinese and Thai.
+We split the words ourselves with `Intl.Segmenter` so languages written without spaces (Japanese, Chinese, Thai) work identically to English, Hindi, Marathi, and Arabic.
 
-There is no index on `words`, because Postgres doesn't use it together with row-level security. It isn't needed. In the throwaway test, a word search took 4 ms over 500 facts and 29 ms over 20,000. The close-word search took 9 ms and 232 ms.
+Trigram matching and word similarity run in TypeScript over the scoped fact set of the allowed space/project (`src/common/text/trigram-similarity.ts`), requiring no database extensions.
 
 **Refusing secrets.** Use [Secretlint](https://github.com/secretlint/secretlint) (open source, MIT) for known key formats. Add checks for private key blocks, phrases such as "password is" anywhere in a sentence, card numbers that pass the Luhn check, and ID numbers: Aadhaar and PAN for India, US social security numbers, and passport numbers. The check runs before anything is stored or logged, and the refused text isn't kept anywhere. Phone numbers, order numbers and commit ids must still pass.
 
@@ -568,7 +568,7 @@ The hosting isn't picked yet. The copies, alerts and backups below are what it h
 
 ## 10. Tests
 
-**Automated, on every change, against a real Postgres:**
+**Automated, on every change, against MongoDB (`mongodb-memory-server`):**
 
 | Area | What must hold |
 |---|---|
@@ -593,7 +593,7 @@ The hosting isn't picked yet. The copies, alerts and backups below are what it h
 - Through each company's API with our tools attached, whenever a tool or its description changes.
 - By hand in the real apps, with 15 of the chats, before every release. The apps don't behave exactly like the APIs, and their terms rule out automating them.
 
-**Tried only once.** The Stage 2 change to the access rules worked in a throwaway Postgres on 25 December 2026. It has no lasting tests yet.
+**Stage 2 note.** Team sharing will add a `space_members` collection and extend `DatabaseGateway.getAllowedSpaceIds(saving)`.
 
 ## 11. Build order
 

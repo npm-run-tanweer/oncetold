@@ -26,8 +26,8 @@ Added after the plan, on the product owner's feedback:
 
 ## Notes
 
-- Tests start and stop their own Postgres. `bun run test:database` keeps it running, so that each run starts faster, and `bun run test:database stop` ends it.
-- `bun run dev` works from nothing: it writes `.env.local`, starts Postgres in `.local/`, creates the tables and opens the site.
+- Tests run against an isolated in-memory MongoDB (`mongodb-memory-server`).
+- `bun run dev` ensures `.env.local` exists, ensures MongoDB indexes exist against `MONGODB_URI`, and opens the site.
 - The scripted assistant for tests is `src/test-support/test-assistant.ts`. It uses the official client library.
 - Look-alikes live in the facts module. The browser sends an import to `/api/facts` in tens, so there is no imports module.
 - Real programs were tried by hand once: Claude Code 2.1.346 and Codex 0.177.4 on Windows, and the finished build behind HTTPS with real email sending. Section 10 of the system design says what that covered.

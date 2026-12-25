@@ -90,7 +90,7 @@ Where it stands
 Decided
  * Launch is on 12 April 2027, because app review       ChatGPT, 24 Dec
    is slow.                                             1 earlier version
-   The database is Postgres, because the team           Website, 3 Dec
+   The database is MongoDB, because the team            Website, 3 Dec
    knows SQL.
 Still open
    Choose a provider for refunds.                       Grok, 22 Dec
