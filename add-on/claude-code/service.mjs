@@ -10,7 +10,7 @@ export const LINK_FILE_NAME = ".oncetold";
  * is for people who run a copy of their own.
  */
 export const SERVICE_ADDRESS =
-  process.env.ONCETOLD_ADDRESS || "http://localhost:3000";
+  process.env.ONCETOLD_ADDRESS || "https://oncetold-ten.vercel.app/";
 
 const HOST_NAMES_ON_THIS_COMPUTER = new Set([
   "localhost",

@@ -1,7 +1,7 @@
 {
   "name": "oncetold",
   "version": "1.0.0",
-  "private": true,
+  "private": false,
   "description": "Read and save the facts that your AI assistants share, from your terminal. Starts Claude Code and Codex with a project's facts.",
   "type": "module",
   "bin": {
