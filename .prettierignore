@@ -1,0 +1,6 @@
+.next/
+.local/
+docs/
+bun.lock
+playwright-report/
+test-results/
