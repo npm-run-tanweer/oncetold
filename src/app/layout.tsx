@@ -1,5 +1,6 @@
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
+import { Instrument_Serif } from "next/font/google";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
@@ -10,6 +11,14 @@ import { BRAND_INK } from "@/configuration/brand";
 import { product } from "@/configuration/product";
 
 import "./globals.css";
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-instrument-serif",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: {
@@ -36,6 +45,7 @@ export default function RootLayout({
       className={combineClassNames(
         GeistSans.variable,
         GeistMono.variable,
+        instrumentSerif.variable,
       )}
     >
       {/* Browser extensions add attributes of their own. */}

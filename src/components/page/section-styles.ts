@@ -1,8 +1,8 @@
 export const sectionWidthStyle =
-  "mx-auto max-w-[88rem] px-5 sm:px-8 lg:px-12";
+  "mx-auto max-w-[74rem] px-5 sm:px-8 lg:px-10";
 
 export const sectionTitleStyle =
-  "text-[clamp(2.25rem,4.4vw,4rem)] leading-[1.04] tracking-[-0.045em]";
+  "font-serif text-[clamp(2rem,3.4vw,2.9rem)] leading-[1.05] tracking-[-0.02em]";
 
 export const sectionTextStyle =
-  "max-w-[36rem] text-lg leading-relaxed text-muted-foreground";
+  "max-w-[34rem] text-[0.9375rem] leading-relaxed text-muted-foreground";

@@ -5,7 +5,7 @@ import {
   sectionTitleStyle,
 } from "./section-styles";
 
-/** A large title on the left and one sentence beside it. */
+/** A crisp section title with a concise supporting line. */
 export function SectionHeading({
   title,
   text,
@@ -18,14 +18,14 @@ export function SectionHeading({
   return (
     <div
       className={combineClassNames(
-        "grid gap-5 lg:grid-cols-[1fr_26rem] lg:items-end lg:gap-16",
+        "grid gap-3 lg:grid-cols-[1fr_24rem] lg:items-end lg:gap-12",
         className,
       )}
     >
       <h2
         className={combineClassNames(
           sectionTitleStyle,
-          "max-w-[13ch]",
+          "max-w-[18ch]",
         )}
       >
         {title}

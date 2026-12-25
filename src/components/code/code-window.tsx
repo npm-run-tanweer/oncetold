@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { CopyButton } from "@/components/copy/copy-button";
 import { combineClassNames } from "@/components/helpers/combine-class-names";
 
-/** The frame around code: its name, a copy button, a box. */
+/** Refined terminal and code frame with crisp header chrome. */
 export function CodeWindow({
   title,
   copyText,
@@ -11,9 +11,7 @@ export function CodeWindow({
   className,
   children,
 }: {
-  /** A name, or a row of choices. */
   title: ReactNode;
-  /** Leave it out when there is nothing to copy. */
   copyText?: string;
   copyLabel?: string;
   className?: string;
@@ -22,12 +20,22 @@ export function CodeWindow({
   return (
     <figure
       className={combineClassNames(
-        "flex min-w-0 flex-col overflow-hidden rounded-lg border bg-panel",
+        "flex min-w-0 flex-col overflow-hidden rounded-xl border bg-panel",
         className,
       )}
     >
-      <figcaption className="flex min-h-11 items-center justify-between gap-3 border-b py-1 pr-1.5 pl-4 font-mono text-xs text-muted-foreground">
-        <span className="min-w-0">{title}</span>
+      <figcaption className="flex min-h-9 items-center justify-between gap-3 border-b bg-panel-strong/50 py-1 pr-1.5 pl-3.5 font-mono text-[0.6875rem] text-muted-foreground">
+        <span className="flex min-w-0 items-center gap-2.5">
+          <span
+            aria-hidden
+            className="flex shrink-0 items-center gap-1.5"
+          >
+            <span className="size-2 rounded-full bg-border-strong/70" />
+            <span className="size-2 rounded-full bg-border-strong/50" />
+            <span className="size-2 rounded-full bg-border-strong/30" />
+          </span>
+          <span className="min-w-0 truncate">{title}</span>
+        </span>
         {copyText ? (
           <CopyButton
             text={copyText}

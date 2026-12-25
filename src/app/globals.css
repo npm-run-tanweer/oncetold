@@ -4,75 +4,35 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * The design is flat: no shadows and no gradients. Violet
- * on near-black, like a quiet terminal. The assistants'
- * colours only mark who something came from, as a logo, a
- * line or a light tint, and never as a large layer.
+ * Warm obsidian dark-first developer aesthetic with an ember
+ * accent. Flat surfaces, crisp 1px borders, tight scale.
  */
 :root,
 .light {
   color-scheme: light;
 
-  --background: #faf9fd;
-  --foreground: #17131f;
-  --panel: #f2f0f8;
-  --panel-strong: #e7e3f1;
+  --background: #faf8f5;
+  --foreground: #14110e;
+  --panel: #f2eee9;
+  --panel-strong: #e8e2db;
   --popover: #ffffff;
-  --border: #dcd7e9;
-  --border-strong: #847c9a;
-  --muted-foreground: #5c5570;
+  --border: #ddd6ce;
+  --border-strong: #92877d;
+  --muted-foreground: #625951;
   --destructive: #b3261e;
   --destructive-foreground: #ffffff;
-  --ring: #6a48d7;
+  --ring: #c84b11;
 
-  --ribbon: #efebfa;
-  --accent: #6340cf;
-  --accent-panel: #ece7fb;
-  --accent-border: #cbbff2;
+  --ribbon: #efeae4;
+  --accent: #c84b11;
+  --accent-panel: #faeae2;
+  --accent-border: #eab9a0;
+  --accent-foreground: #ffffff;
+  --grid-line: rgba(20, 17, 14, 0.05);
 
-  /* Code in the pictures of a terminal. */
+  /* Code in terminal windows. */
   --code-text: #1a7257;
   --code-number: #9a5a1c;
-
-  --assistant-claude: #c06438;
-  --assistant-chatgpt: #20876a;
-  --assistant-gemini: #4a6bd6;
-  --assistant-grok: #8f7219;
-  --assistant-claude-code: #86348c;
-  --assistant-codex: #1787a6;
-  --assistant-other: #7b7490;
-
-  /* Four steps from deep to light, the same in each theme. */
-  --violet-one: #33266b;
-  --violet-two: #5a43b3;
-  --violet-three: #8468e0;
-  --violet-four: #b3a0f5;
-  /* Text on top of the lightest violet. */
-  --ink: #0a0910;
-}
-
-.dark {
-  color-scheme: dark;
-
-  --background: #0a0910;
-  --foreground: #ece9f5;
-  --panel: #110f19;
-  --panel-strong: #1d1a29;
-  --popover: #14121d;
-  --border: #272338;
-  --border-strong: #776f90;
-  --muted-foreground: #a29bb7;
-  --destructive: #ff8a80;
-  --destructive-foreground: #0a0910;
-  --ring: #a78bfa;
-
-  --ribbon: #15111f;
-  --accent: #a78bfa;
-  --accent-panel: #16112a;
-  --accent-border: #3a2f66;
-
-  --code-text: #8ccdb3;
-  --code-number: #dbab7c;
 
   --assistant-claude: #d67e55;
   --assistant-chatgpt: #47b390;
@@ -80,7 +40,43 @@
   --assistant-grok: #b8963a;
   --assistant-claude-code: #ac62ae;
   --assistant-codex: #38a9c8;
-  --assistant-other: #9a93ae;
+  --assistant-other: #8e857c;
+
+  --ink: #090807;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: #090807;
+  --foreground: #f4f1ec;
+  --panel: #110f0d;
+  --panel-strong: #1b1714;
+  --popover: #141210;
+  --border: #26211d;
+  --border-strong: #574c43;
+  --muted-foreground: #9d938a;
+  --destructive: #ff8a80;
+  --destructive-foreground: #090807;
+  --ring: #f16322;
+
+  --ribbon: #14110e;
+  --accent: #f16322;
+  --accent-panel: #22130c;
+  --accent-border: #592c18;
+  --accent-foreground: #ffffff;
+  --grid-line: rgba(244, 241, 236, 0.035);
+
+  --code-text: #7fd4b0;
+  --code-number: #f2b47e;
+
+  --assistant-claude: #d67e55;
+  --assistant-chatgpt: #47b390;
+  --assistant-gemini: #6b8be6;
+  --assistant-grok: #b8963a;
+  --assistant-claude-code: #ac62ae;
+  --assistant-codex: #38a9c8;
+  --assistant-other: #968c83;
 }
 
 @theme inline {
@@ -91,6 +87,8 @@
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-serif:
+    var(--font-instrument-serif), Georgia, serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -107,6 +105,7 @@
   --color-ring: var(--ring);
   --color-ink: var(--ink);
   --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
   --color-code-text: var(--code-text);
   --color-code-number: var(--code-number);
   --color-accent-panel: var(--accent-panel);
@@ -121,11 +120,6 @@
     scroll-behavior: smooth;
   }
 
-  /* The website grows with the screen. The app doesn't. */
-  html:has(.site-content) {
-    font-size: clamp(1rem, 0.5rem + 0.65vw, 1.3rem);
-  }
-
   * {
     border-color: var(--border);
   }
@@ -134,6 +128,8 @@
     background-color: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.55;
     font-synthesis: none;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -146,7 +142,7 @@
 
   ::selection {
     background-color: var(--accent);
-    color: var(--background);
+    color: var(--accent-foreground);
   }
 
   h1,
@@ -157,6 +153,38 @@
 
   p {
     text-wrap: pretty;
+  }
+
+  /* Standard fallback for Firefox. */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background-color: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--border-strong);
+    background-clip: padding-box;
+    border: 3px solid transparent;
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--accent);
+  }
+
+  ::-webkit-scrollbar-corner {
+    background-color: transparent;
   }
 }
 
@@ -172,49 +200,130 @@
 }
 
 @layer components {
-  /* The headline rises out of its own line. */
+  /* Subtle architectural grid for hero and docs backdrops. */
+  .runtime-grid {
+    background-image:
+      linear-gradient(
+        to right,
+        var(--grid-line) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        var(--grid-line) 1px,
+        transparent 1px
+      );
+    background-size: 44px 44px;
+    mask-image: radial-gradient(
+      ellipse 78% 72% at 50% 30%,
+      #000 35%,
+      transparent 100%
+    );
+  }
+
+  .runtime-atmosphere {
+    background-image: radial-gradient(
+      ellipse 60% 42% at 50% 0%,
+      color-mix(in oklab, var(--accent) 14%, transparent),
+      transparent 72%
+    );
+  }
+
+  /* Subtle fluted amber curtain motion for hero & CTA. */
+  .fluted-curtain {
+    background-image:
+      repeating-linear-gradient(
+        90deg,
+        transparent 0px,
+        rgba(241, 99, 34, 0.22) 22px,
+        rgba(255, 198, 138, 0.14) 36px,
+        rgba(120, 40, 8, 0.18) 54px,
+        transparent 72px
+      ),
+      radial-gradient(
+        ellipse 85% 65% at 50% 0%,
+        rgba(241, 99, 34, 0.48),
+        rgba(148, 48, 10, 0.28) 42%,
+        transparent 76%
+      );
+    background-size:
+      216px 100%,
+      100% 100%;
+    animation: curtain-drift 18s ease-in-out infinite
+      alternate;
+    mask-image: linear-gradient(
+      to bottom,
+      #000 0%,
+      rgba(0, 0, 0, 0.9) 72%,
+      rgba(0, 0, 0, 0.35) 100%
+    );
+  }
+
+  .grain-overlay {
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
+    opacity: 0.14;
+    mix-blend-mode: overlay;
+  }
+
+  .cta-curtain {
+    background-image:
+      repeating-linear-gradient(
+        90deg,
+        transparent 0px,
+        rgba(200, 75, 17, 0.08) 18px,
+        rgba(241, 130, 68, 0.06) 34px,
+        rgba(148, 52, 12, 0.05) 50px,
+        transparent 64px
+      ),
+      radial-gradient(
+        ellipse 80% 90% at 75% 15%,
+        rgba(241, 99, 34, 0.16),
+        rgba(200, 75, 17, 0.08) 48%,
+        transparent 80%
+      );
+    background-size:
+      192px 100%,
+      100% 100%;
+    animation: curtain-drift 22s ease-in-out infinite
+      alternate;
+  }
+
+  .dark .cta-curtain {
+    background-image:
+      repeating-linear-gradient(
+        90deg,
+        transparent 0px,
+        rgba(241, 99, 34, 0.2) 18px,
+        rgba(255, 196, 132, 0.12) 34px,
+        rgba(105, 32, 6, 0.18) 50px,
+        transparent 64px
+      ),
+      radial-gradient(
+        ellipse 80% 90% at 75% 15%,
+        rgba(241, 99, 34, 0.42),
+        rgba(96, 30, 8, 0.3) 48%,
+        transparent 80%
+      );
+  }
+
+  /* The headline rises smoothly out of its mask. */
   .opening-line {
-    animation: opening-rise 1000ms var(--ease-out) both;
+    animation: opening-rise 700ms var(--ease-out) both;
   }
 
   h1 > span:nth-of-type(2) .opening-line {
-    animation-delay: 110ms;
+    animation-delay: 80ms;
   }
 
-  /* The floating bar grows when its links need room. */
-  .site-bar-links {
-    display: grid;
-    grid-template-columns: 0fr;
-    margin-right: 0.75rem;
-    opacity: 0;
-    transition:
-      grid-template-columns 480ms var(--ease-out),
-      opacity 200ms ease;
-  }
-
-  .site-bar[data-open] .site-bar-links,
-  .site-bar-links:focus-within {
-    grid-template-columns: 1fr;
-    opacity: 1;
-  }
-
-  @media (hover: hover) {
-    .site-bar:hover .site-bar-links {
-      grid-template-columns: 1fr;
-      opacity: 1;
-    }
-  }
-
-  /* A light layer of an assistant's own colour. */
   .tinted {
     background-color: color-mix(
       in oklab,
-      var(--own-colour) 20%,
+      var(--own-colour) 18%,
       var(--background)
     );
   }
 
-  /* A row lights up when you point at it. */
   .coloured-row {
     transition:
       background-color 180ms ease,
@@ -228,22 +337,20 @@
     }
   }
 
-  /* The page moves down a little when the menu comes. */
   .site-content {
-    transition: transform 600ms var(--ease-in-out);
+    transition: transform 500ms var(--ease-in-out);
   }
 
   html[data-menu-open] .site-content {
-    transform: translateY(6rem);
+    transform: translateY(5rem);
   }
 
-  /* The page you point at stays, the others step back. */
   .menu-links:has(a:is(:hover, :focus-visible))
     a:not(:hover, :focus-visible) {
-    opacity: 0.32;
+    opacity: 0.35;
   }
 
-  /* A terminal types its commands and prints the answers. */
+  /* Terminal typing choreography. */
   .terminal-print {
     animation: terminal-print 1ms linear var(--line-start)
       both;
@@ -252,7 +359,7 @@
   .terminal-cursor {
     animation:
       terminal-print 1ms linear var(--line-start) both,
-      terminal-blink 1.1s steps(2, jump-none)
+      terminal-blink 1s steps(2, jump-none)
         var(--line-start) infinite alternate;
   }
 
@@ -268,26 +375,26 @@
   }
 
   .landing-answer {
-    animation: landing-rise 350ms var(--ease-out) both;
+    animation: landing-rise 300ms var(--ease-out) both;
   }
 
-  /* The steps of an example appear in the order they happen. */
   .landing-step {
-    animation: landing-rise 450ms var(--ease-out) both;
-    animation-delay: calc(var(--order) * 260ms + 200ms);
+    animation: landing-rise 400ms var(--ease-out) both;
+    animation-delay: calc(var(--order) * 200ms + 120ms);
   }
 }
 
 @keyframes opening-rise {
   from {
-    transform: translateY(105%);
+    opacity: 0;
+    transform: translateY(70%);
   }
 }
 
 @keyframes landing-rise {
   from {
     opacity: 0;
-    transform: translateY(0.6rem);
+    transform: translateY(0.45rem);
   }
 }
 
@@ -300,5 +407,18 @@
 @keyframes terminal-blink {
   to {
     opacity: 0;
+  }
+}
+
+@keyframes curtain-drift {
+  from {
+    background-position:
+      0px 0px,
+      50% 0%;
+  }
+  to {
+    background-position:
+      72px 0px,
+      50% 0%;
   }
 }

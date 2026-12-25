@@ -16,11 +16,7 @@ import {
   timeWords,
 } from "./time-lines";
 
-/**
- * What a terminal shows, typed line by line once it comes
- * into view. All of it is there from the start, so the box
- * never grows and a screen reader gets the whole text.
- */
+/** Compact animated terminal readout, typed line by line. */
 export function TerminalSession({
   lines,
   className,
@@ -31,7 +27,7 @@ export function TerminalSession({
   const sessionReference = useRef<HTMLDivElement>(null);
   const isInView = useInView(sessionReference, {
     once: true,
-    amount: 0.4,
+    amount: 0.35,
   });
   const { timedLines, end } = timeLines(lines);
   return (
@@ -39,7 +35,7 @@ export function TerminalSession({
       ref={sessionReference}
       data-running={isInView || undefined}
       className={combineClassNames(
-        "terminal-session font-mono text-[0.8125rem] leading-[1.75] sm:text-sm sm:leading-[1.75]",
+        "terminal-session font-mono text-[0.75rem] leading-[1.7] sm:text-[0.8125rem] sm:leading-[1.7]",
         className,
       )}
     >
@@ -47,7 +43,7 @@ export function TerminalSession({
         line.kind === "command" ? (
           <p
             key={line.start}
-            className="wrap-anywhere whitespace-pre-wrap not-first:mt-4"
+            className="wrap-anywhere whitespace-pre-wrap not-first:mt-3"
           >
             <TypedCommand {...line} />
           </p>
@@ -66,33 +62,28 @@ export function TerminalSession({
       )}
       <span
         aria-hidden
-        className="terminal-cursor mt-4 block h-[1.2em] w-[0.6em] bg-accent"
+        className="terminal-cursor mt-3 block h-[1.1em] w-[0.55em] bg-accent"
         style={startAt(end)}
       />
     </div>
   );
 }
 
-/**
- * A command appears word by word. That also looks right
- * where a long one goes on in the next line.
- */
 function TypedCommand(line: TimedLine) {
   return (
     <>
       <span
         aria-hidden
         style={startAt(line.start)}
-        className="terminal-print text-muted-foreground select-none"
+        className="terminal-print text-accent select-none"
       >
-        {"$ "}
+        {"❯ "}
       </span>
       {timeWords(line).map(({ word, typedAt, kind }) => (
         <span
           key={typedAt}
           style={startAt(typedAt)}
           className={combineClassNames(
-            // Browsers would break an option at a hyphen.
             "terminal-print inline-block max-w-full",
             CODE_STYLES[kind],
           )}

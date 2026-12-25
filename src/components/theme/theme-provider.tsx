@@ -3,7 +3,7 @@
 import { ThemeProvider as NextThemeProvider } from "next-themes";
 import type { ReactNode } from "react";
 
-/** Dark, until the person picks another theme. */
+/** Dark by default for all visitors, switchable anytime. */
 export function ThemeProvider({
   children,
 }: {
@@ -13,7 +13,8 @@ export function ThemeProvider({
     <NextThemeProvider
       attribute="class"
       defaultTheme="dark"
-      enableSystem
+      storageKey="oncetold-theme"
+      enableSystem={false}
       disableTransitionOnChange
     >
       {children}
