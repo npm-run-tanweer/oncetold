@@ -1,16 +1,22 @@
 import type { ReactNode } from "react";
 
-import { pageShapes } from "@/components/shapes/flat-shapes";
-import { ScrolledShape } from "@/components/shapes/scrolled-shape";
+import { IsometricDiagram } from "@/components/shapes/isometric-diagram";
 import type { MenuPageKey } from "@/configuration/public-pages";
 
-import { findNextPage } from "../helpers/find-next-page";
 import { OpeningLayer } from "./opening-layer";
 
-/**
- * The first screen of a page, with the page's own shape.
- * It turns into the next page's as you leave it.
- */
+const ACTIVE_LAYER_BY_PAGE: Record<MenuPageKey, number> = {
+  howItWorks: 1,
+  assistants: 3,
+  documentation: 2,
+  trust: 1,
+  status: 3,
+  commandLine: 0,
+  connectorReference: 3,
+  apiReference: 2,
+};
+
+/** Opening banner with a crisp projected isometric stack. */
 export function PageOpening({
   pageKey,
   title,
@@ -27,13 +33,8 @@ export function PageOpening({
       title={title}
       text={text}
       picture={
-        <ScrolledShape
-          from={pageShapes[pageKey]}
-          to={pageShapes[findNextPage(pageKey)]}
-          start="top top"
-          end="bottom top"
-          isFirstAtRest
-          className="size-full overflow-visible text-accent"
+        <IsometricDiagram
+          activeIndex={ACTIVE_LAYER_BY_PAGE[pageKey]}
         />
       }
     >

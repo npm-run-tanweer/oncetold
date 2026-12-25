@@ -4,7 +4,7 @@ export const callsToAction = {
   createAccount: {
     label: "Create your account",
     shortLabel: "Get started",
-    address: websitePages.signIn,
+    address: `${websitePages.signIn}?intent=start`,
   },
   signIn: {
     label: "Sign in",
@@ -30,7 +30,7 @@ export const frameTexts = {
     "Claude, ChatGPT, Gemini, Grok, Claude Code and Codex belong to their companies. Oncetold is independent of them.",
 } as const;
 
-/** The links that also fit into the bar on wide screens. */
+/** The links that live inside the always-open header. */
 export const BAR_PAGES = [
   "howItWorks",
   "assistants",

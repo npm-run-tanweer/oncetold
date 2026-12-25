@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** One flat layer with a large title and one picture. */
+/** Opening banner for interior pages, scaled cleanly. */
 export function OpeningLayer({
   title,
   text,
@@ -13,18 +13,26 @@ export function OpeningLayer({
   children?: ReactNode;
 }) {
   return (
-    <section className="px-2 pt-2 sm:px-3 sm:pt-3">
-      <div className="relative grid gap-10 overflow-hidden rounded-xl border border-accent-border bg-accent-panel p-6 pt-24 sm:p-10 sm:pt-28 lg:min-h-[min(38rem,calc(100svh-3rem))] lg:grid-cols-[1fr_auto] lg:p-12">
-        <div className="grid content-end gap-6 max-lg:order-last lg:gap-8">
-          <h1 className="max-w-[11ch] text-[clamp(2.75rem,6.6vw,6.5rem)] leading-[0.96] tracking-[-0.055em] wrap-anywhere">
+    <section className="relative overflow-hidden border-b pt-24 pb-12 sm:pt-28 sm:pb-16">
+      <div
+        aria-hidden
+        className="runtime-atmosphere pointer-events-none absolute inset-0"
+      />
+      <div
+        aria-hidden
+        className="runtime-grid pointer-events-none absolute inset-0"
+      />
+      <div className="relative mx-auto grid max-w-[74rem] items-center gap-8 px-5 sm:px-8 lg:grid-cols-[1fr_14rem] lg:px-10">
+        <div className="grid gap-4 max-lg:order-last">
+          <h1 className="max-w-[16ch] font-serif text-[clamp(2.4rem,4.8vw,3.75rem)] leading-[1.03] tracking-[-0.025em] wrap-anywhere">
             {title}
           </h1>
-          <p className="max-w-[36rem] text-lg leading-relaxed text-muted-foreground">
+          <p className="max-w-[36rem] text-[0.9375rem] leading-relaxed text-muted-foreground sm:text-base">
             {text}
           </p>
           {children}
         </div>
-        <div className="size-40 sm:size-56 lg:-mt-16 lg:-mr-24 lg:size-[min(40vw,34rem)] lg:self-center">
+        <div className="size-28 sm:size-36 lg:size-48 lg:justify-self-end">
           {picture}
         </div>
       </div>

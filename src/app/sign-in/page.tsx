@@ -14,10 +14,14 @@ export default async function Page({
   searchParams,
 }: PageProps<"/sign-in">) {
   // An assistant's request names the app that is asking.
-  const { client_id: requestingApplicationId, error } =
-    await searchParams;
+  const {
+    client_id: requestingApplicationId,
+    error,
+    intent,
+  } = await searchParams;
   const isForAssistant =
     requestingApplicationId !== undefined;
+  const isStartingAccount = intent === "start";
   const application = getApplication();
   const person = await application.readSignedInPerson(
     await headers(),
@@ -25,15 +29,19 @@ export default async function Page({
   if (person && !isForAssistant) {
     redirect(websitePages.home);
   }
+  let title = "Sign in";
+  let text =
+    "Welcome back. Enter your email or continue with Google.";
+  if (isForAssistant) {
+    title = "First, sign in";
+    text = "Then you choose what your assistant may open.";
+  } else if (isStartingAccount) {
+    title = "Create your account";
+    text =
+      "Start with your email or Google — no password needed.";
+  }
   return (
-    <SinglePageFrame
-      title={isForAssistant ? "First, sign in" : "Sign in"}
-      text={
-        isForAssistant
-          ? "Then you choose what your assistant may open."
-          : "New here? The same steps create your account."
-      }
-    >
+    <SinglePageFrame title={title} text={text}>
       <SignInForm
         methods={application.signInMethods}
         isForAssistant={isForAssistant}

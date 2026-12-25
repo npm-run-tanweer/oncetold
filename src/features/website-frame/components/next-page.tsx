@@ -1,9 +1,8 @@
 import Link from "next/link";
 
+import { AssistantParticles } from "@/components/assistants/assistant-particles";
 import { combineClassNames } from "@/components/helpers/combine-class-names";
 import { sectionWidthStyle } from "@/components/page/section-styles";
-import { pageShapes } from "@/components/shapes/flat-shapes";
-import { ScrolledShape } from "@/components/shapes/scrolled-shape";
 import {
   type MenuPageKey,
   publicPages,
@@ -12,7 +11,7 @@ import {
 import { frameTexts } from "../content/frame-texts";
 import { findNextPage } from "../helpers/find-next-page";
 
-/** Leads on to the page that comes next in the menu. */
+/** Next page link accented by live assistant particles. */
 export function NextPage({
   pageKey,
 }: {
@@ -22,29 +21,23 @@ export function NextPage({
   return (
     <Link
       href={publicPages[nextKey].address}
-      className="coloured-row mt-28 block border-t sm:mt-36"
+      className="group mt-20 block border-t transition-colors duration-200 hover:bg-panel sm:mt-28"
     >
       <span
         className={combineClassNames(
           sectionWidthStyle,
-          "flex items-center justify-between gap-6 py-10 sm:py-14",
+          "flex items-center justify-between gap-6 py-8 sm:py-10",
         )}
       >
-        <span className="grid gap-2">
-          <span className="font-mono text-sm text-muted-foreground">
+        <span className="grid gap-1.5">
+          <span className="font-mono text-[0.6875rem] tracking-[0.04em] text-muted-foreground uppercase">
             {frameTexts.nextPage}
           </span>
-          <span className="text-[clamp(2.25rem,5.4vw,5rem)] leading-none tracking-[-0.05em]">
+          <span className="font-serif text-[clamp(2rem,4vw,3.25rem)] leading-none tracking-[-0.02em] transition-colors duration-150 group-hover:text-accent">
             {publicPages[nextKey].name}
           </span>
         </span>
-        <ScrolledShape
-          from={pageShapes[pageKey]}
-          to={pageShapes[nextKey]}
-          start="top bottom"
-          end="bottom bottom"
-          className="size-16 shrink-0 text-accent sm:size-24 lg:size-32"
-        />
+        <AssistantParticles className="h-24 w-24 sm:h-28 sm:w-28" />
       </span>
     </Link>
   );
