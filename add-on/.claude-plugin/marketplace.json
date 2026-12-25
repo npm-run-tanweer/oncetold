@@ -1,0 +1,14 @@
+{
+  "name": "oncetold",
+  "description": "The Oncetold add-on for Claude Code.",
+  "owner": {
+    "name": "Oncetold"
+  },
+  "plugins": [
+    {
+      "name": "oncetold",
+      "source": "./claude-code",
+      "description": "Starts every session in a linked folder with the project's facts."
+    }
+  ]
+}

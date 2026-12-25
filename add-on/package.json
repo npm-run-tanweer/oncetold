@@ -1,0 +1,20 @@
+{
+  "name": "oncetold",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Read and save the facts that your AI assistants share, from your terminal. Starts Claude Code and Codex with a project's facts.",
+  "type": "module",
+  "bin": {
+    "oncetold": "command.mjs"
+  },
+  "files": [
+    ".claude-plugin",
+    "claude-code",
+    "codex",
+    "command.mjs",
+    "terminal"
+  ],
+  "engines": {
+    "node": ">=20.12"
+  }
+}
