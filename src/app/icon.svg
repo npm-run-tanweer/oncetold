@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24">
+  <style>.ring{fill:#17131f}.told{fill:#6340cf}@media (prefers-color-scheme:dark){.ring{fill:#ece9f5}.told{fill:#a78bfa}}</style>
+  <path class="ring" d="M11.2 1V6.6A5.4 5.4 0 0 0 6.6 11.2H1A11 11 0 0 1 11.2 1ZM12.8 1A11 11 0 0 1 23 11.2H17.4A5.4 5.4 0 0 0 12.8 6.6ZM23 12.8A11 11 0 0 1 12.8 23V17.4A5.4 5.4 0 0 0 17.4 12.8Z"/>
+  <path class="told" d="M1 12.8H6.6A5.4 5.4 0 0 0 11.2 17.4V23H1Z"/>
+</svg>
