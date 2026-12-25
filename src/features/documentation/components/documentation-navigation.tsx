@@ -1,7 +1,6 @@
 import Link from "next/link";
 
-import { FlatShape } from "@/components/shapes/flat-shape";
-import { pageShapes } from "@/components/shapes/flat-shapes";
+import { PageIcon } from "@/components/icons/page-icon";
 import {
   type PublicPageKey,
   publicPages,
@@ -9,20 +8,20 @@ import {
 
 import { DOCUMENTATION_GROUPS } from "../content/documentation-texts";
 
-/** The pages of the documentation, in small groups. */
+/** Left sidebar navigation for docs, compact and crisp. */
 export function DocumentationNavigation({
   pageKey,
 }: {
   pageKey: PublicPageKey;
 }) {
   return (
-    <div className="flex gap-x-1 gap-y-7 overflow-x-auto max-lg:-mx-5 max-lg:px-5 max-lg:pb-1 lg:grid">
+    <div className="flex gap-x-1 gap-y-5 overflow-x-auto max-lg:-mx-5 max-lg:px-5 max-lg:pb-2 lg:grid">
       {DOCUMENTATION_GROUPS.map(({ title, pages }) => (
         <div
           key={title}
-          className="contents lg:grid lg:gap-2"
+          className="contents lg:grid lg:gap-1.5"
         >
-          <p className="px-3 font-mono text-xs text-muted-foreground max-lg:hidden">
+          <p className="px-2.5 font-mono text-[0.6875rem] tracking-[0.04em] text-muted-foreground uppercase max-lg:hidden">
             {title}
           </p>
           <ul className="flex gap-1 lg:grid lg:gap-0.5">
@@ -33,13 +32,13 @@ export function DocumentationNavigation({
                   aria-current={
                     key === pageKey ? "page" : undefined
                   }
-                  className="group flex items-center gap-2.5 rounded-md px-3 py-1.5 whitespace-nowrap text-muted-foreground transition-colors duration-150 hover:text-foreground aria-[current=page]:bg-accent-panel aria-[current=page]:text-foreground"
+                  className="group flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[0.8125rem] whitespace-nowrap text-muted-foreground transition-colors duration-150 hover:bg-panel hover:text-foreground aria-[current=page]:bg-accent-panel aria-[current=page]:text-accent"
                 >
-                  <FlatShape
-                    shape={pageShapes[key]}
-                    className="size-4 group-aria-[current=page]:text-accent"
+                  <PageIcon
+                    pageKey={key}
+                    className="size-3.5 shrink-0 opacity-75 group-aria-[current=page]:text-accent group-aria-[current=page]:opacity-100"
                   />
-                  {publicPages[key].name}
+                  <span>{publicPages[key].name}</span>
                 </Link>
               </li>
             ))}
