@@ -38,10 +38,11 @@ export function getApplication(): Application {
       store.oncetoldServicesKey !== servicesKey);
 
   if (isStale || !services) {
-    void store.oncetoldClient?.close().catch(() => {});
+    const previousClient = store.oncetoldClient;
     store.oncetoldClient = undefined;
     store.oncetoldIndexesReady = undefined;
     store.oncetoldApplication = undefined;
+    void previousClient?.close().catch(() => {});
     services = openServices();
     store.oncetoldServices = services;
     store.oncetoldServicesKey = servicesKey;
@@ -74,6 +75,16 @@ function openServices(): Services {
     environment.mongodb.uri,
     environment.mongodb.databaseName,
   );
+  // The MongoDB driver closes the topology permanently if the
+  // initial connect fails (e.g. transient TLS or Atlas startup).
+  // Drop the cached client so the next request reconnects cleanly.
+  client.on("topologyClosed", () => {
+    if (store.oncetoldClient !== client) return;
+    store.oncetoldClient = undefined;
+    store.oncetoldServices = undefined;
+    store.oncetoldIndexesReady = undefined;
+    store.oncetoldApplication = undefined;
+  });
   store.oncetoldClient = client;
   store.oncetoldIndexesReady ??= prepareIndexes(database);
   return {
