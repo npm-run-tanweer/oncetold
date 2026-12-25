@@ -22,7 +22,7 @@ export function HabitSection() {
     <section
       className={combineClassNames(
         sectionWidthStyle,
-        "mt-28 sm:mt-40",
+        "mt-20 sm:mt-28",
       )}
     >
       <h2 className={sectionTitleStyle}>
@@ -39,10 +39,10 @@ export function HabitSection() {
               />
             ))}
           </div>
-          <h3 className="text-2xl tracking-[-0.035em]">
+          <h3 className="text-lg tracking-[-0.02em]">
             {chat.title}
           </h3>
-          <p className="max-w-[40rem] text-lg leading-relaxed text-muted-foreground">
+          <p className="max-w-[40rem] text-[0.9375rem] leading-relaxed text-muted-foreground">
             {chat.text}
           </p>
           <CopyField
@@ -61,15 +61,15 @@ export function HabitSection() {
               />
             ))}
           </div>
-          <h3 className="text-2xl tracking-[-0.035em]">
+          <h3 className="text-lg tracking-[-0.02em]">
             {coding.title}
           </h3>
-          <p className="text-lg leading-relaxed text-muted-foreground">
+          <p className="text-[0.9375rem] leading-relaxed text-muted-foreground">
             {coding.text}
           </p>
           <Link
             href={publicPages.commandLine.address}
-            className="w-fit rounded-sm text-lg underline decoration-border-strong underline-offset-4 hover:decoration-foreground"
+            className="w-fit rounded-sm text-sm underline decoration-border-strong underline-offset-4 hover:decoration-foreground"
           >
             {coding.link}
           </Link>

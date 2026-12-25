@@ -14,7 +14,7 @@ import { importTexts } from "../content/how-it-works";
 export function FirstImportSection() {
   const { createAccount } = callsToAction;
   return (
-    <section className="mt-28 bg-panel py-20 sm:mt-40 sm:py-28">
+    <section className="mt-20 border-y bg-panel py-16 sm:mt-28 sm:py-20">
       <div
         className={combineClassNames(
           sectionWidthStyle,
@@ -25,7 +25,7 @@ export function FirstImportSection() {
           <h2 className={sectionTitleStyle}>
             {importTexts.title}
           </h2>
-          <p className="max-w-[32rem] text-xl leading-relaxed text-muted-foreground">
+          <p className="max-w-[30rem] text-[0.9375rem] leading-relaxed text-muted-foreground">
             {importTexts.text}
           </p>
           <PrimaryButton
@@ -42,10 +42,10 @@ export function FirstImportSection() {
                 key={title}
                 className="grid gap-3 border-t py-7 last:pb-0"
               >
-                <h3 className="text-2xl tracking-[-0.035em]">
+                <h3 className="text-lg tracking-[-0.02em]">
                   {title}
                 </h3>
-                <p className="text-lg leading-relaxed text-muted-foreground">
+                <p className="text-[0.9375rem] leading-relaxed text-muted-foreground">
                   {text}
                 </p>
                 {index === 0 ? (

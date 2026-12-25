@@ -34,7 +34,7 @@ export function KeptFactsSection() {
     <section
       className={combineClassNames(
         sectionWidthStyle,
-        "mt-28 grid gap-12 sm:mt-40 lg:grid-cols-[5fr_7fr] lg:gap-16",
+        "mt-20 grid gap-10 sm:mt-28 lg:grid-cols-[5fr_7fr] lg:gap-14",
       )}
     >
       <div className="flex flex-col justify-between gap-12">
@@ -79,7 +79,7 @@ export function KeptFactsSection() {
           </p>
           <ol
             key={example.kind}
-            className="mt-8 flex flex-1 flex-col justify-evenly gap-4 text-xl leading-snug sm:text-2xl"
+            className="mt-6 flex flex-1 flex-col justify-evenly gap-3 text-base leading-snug sm:text-lg"
           >
             {example.lines.map((line, index) => (
               <li
@@ -112,12 +112,12 @@ export function KeptFactsSection() {
         </div>
         <div
           key={example.fact}
-          className="rounded-lg bg-background p-5 sm:p-8"
+          className="rounded-lg border bg-background p-4 sm:p-6"
         >
-          <p className="text-[0.9375rem] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {keptFactsTexts.kept}
           </p>
-          <p className="mt-3 min-h-[2.4em] text-[1.75rem] leading-[1.15] tracking-[-0.04em] sm:text-[2.25rem]">
+          <p className="mt-2 min-h-[2.4em] text-lg leading-[1.25] tracking-[-0.025em] sm:text-xl">
             {example.fact}
           </p>
         </div>

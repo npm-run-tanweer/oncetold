@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+} from "motion/react";
 import { useRef, useState } from "react";
 
 import { combineClassNames } from "@/components/helpers/combine-class-names";
@@ -9,8 +14,7 @@ import {
 } from "@/components/motion/gsap";
 import { SectionHeading } from "@/components/page/section-heading";
 import { sectionWidthStyle } from "@/components/page/section-styles";
-import { FlatShape } from "@/components/shapes/flat-shape";
-import { MorphingShape } from "@/components/shapes/morphing-shape";
+import { IsometricDiagram } from "@/components/shapes/isometric-diagram";
 
 import {
   factJourneyTexts,
@@ -18,17 +22,21 @@ import {
   journeyStops,
 } from "../content/fact-journey";
 
-/** A stop counts while it crosses the middle. */
 const MIDDLE = "55%";
+const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
 /**
- * Follows one fact. The layer on the left stays and turns
- * into the shape of the stop that you are reading.
+ * Scroll-linked journey following one fact through an
+ * animated isometric layer stack.
  */
 export function FactJourney() {
   const listReference = useRef<HTMLOListElement>(null);
   const [position, setPosition] = useState(0);
+  const isStill = useReducedMotion();
   const current = journeyStops[position] ?? journeyStops[0];
+  const progress =
+    ((position + 1) / journeyStops.length) * 100;
+
   useGSAP(
     () => {
       const stops = listReference.current?.children ?? [];
@@ -45,35 +53,101 @@ export function FactJourney() {
     },
     { scope: listReference },
   );
+
   return (
     <section
       className={combineClassNames(
         sectionWidthStyle,
-        "pt-20 sm:pt-32",
+        "pt-16 sm:pt-24",
       )}
     >
       <SectionHeading
         title={factJourneyTexts.title}
         text={factJourneyTexts.text}
       />
-      <div className="mt-12 grid gap-x-20 sm:mt-20 lg:grid-cols-2">
+      <div className="mt-10 grid gap-x-14 sm:mt-14 lg:grid-cols-[24rem_minmax(0,1fr)]">
         <div className="hidden lg:block">
-          <div
-            aria-hidden
-            className="sticky top-24 flex h-[calc(100svh-8rem)] max-h-[44rem] items-center justify-center rounded-xl border border-accent-border bg-accent-panel text-accent"
-          >
-            <MorphingShape
-              shape={current?.shape ?? "speech"}
-              className="h-[52%]"
-            />
+          <div className="sticky top-24 grid gap-4">
+            <div
+              aria-hidden
+              className="flex h-[22rem] flex-col items-center justify-center gap-4 rounded-xl border bg-panel p-6"
+            >
+              <IsometricDiagram
+                activeIndex={position}
+                className="max-w-[16rem]"
+              />
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={current?.key}
+                  initial={
+                    isStill ? false : { opacity: 0, y: 8 }
+                  }
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={
+                    isStill
+                      ? undefined
+                      : { opacity: 0, y: -8 }
+                  }
+                  transition={{
+                    duration: 0.28,
+                    ease: EASE_OUT,
+                  }}
+                  className="text-center"
+                >
+                  <p className="font-mono text-[0.6875rem] tracking-[0.06em] text-accent uppercase">
+                    Step {position + 1} /{" "}
+                    {journeyStops.length}
+                  </p>
+                  <p className="mt-1 font-serif text-xl text-foreground">
+                    {current?.title}
+                  </p>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            <div className="grid gap-2 rounded-xl border bg-panel p-4">
+              <div className="h-1 w-full overflow-hidden rounded-full bg-panel-strong">
+                <motion.div
+                  className="h-full bg-accent"
+                  animate={{ width: `${progress}%` }}
+                  transition={{
+                    type: "spring",
+                    stiffness: 220,
+                    damping: 26,
+                  }}
+                />
+              </div>
+              <ol className="flex justify-between font-mono text-[0.6875rem]">
+                {journeyStops.map((stop, index) => (
+                  <li
+                    key={stop.key}
+                    className={combineClassNames(
+                      "transition-colors duration-200",
+                      index <= position
+                        ? "text-accent"
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    0{index + 1}
+                  </li>
+                ))}
+              </ol>
+            </div>
           </div>
         </div>
+
         <ol
           ref={listReference}
-          className="grid gap-16 lg:gap-0 lg:py-[10svh]"
+          className="grid gap-12 lg:gap-0 lg:py-8"
         >
-          {journeyStops.map((stop) => (
-            <JourneyStopItem key={stop.key} stop={stop} />
+          {journeyStops.map((stop, index) => (
+            <JourneyStopItem
+              key={stop.key}
+              stop={stop}
+              stepNumber={index + 1}
+              isActive={index === position}
+              isStill={Boolean(isStill)}
+            />
           ))}
         </ol>
       </div>
@@ -82,30 +156,56 @@ export function FactJourney() {
 }
 
 function JourneyStopItem({
-  stop: { title, text, shape, exhibit },
+  stop: { title, text, exhibit },
+  stepNumber,
+  isActive,
+  isStill,
 }: {
   stop: JourneyStop;
+  stepNumber: number;
+  isActive: boolean;
+  isStill: boolean;
 }) {
   return (
-    <li className="grid content-center gap-5 lg:min-h-[62svh]">
-      <span className="flex size-14 items-center justify-center rounded-lg bg-accent-panel text-accent lg:hidden">
-        <FlatShape shape={shape} className="size-7" />
+    <motion.li
+      initial={isStill ? false : { opacity: 0.55, y: 12 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.35 }}
+      transition={{ duration: 0.4, ease: EASE_OUT }}
+      className="grid content-center gap-3.5 lg:min-h-[42svh]"
+    >
+      <span className="font-mono text-[0.6875rem] tracking-[0.06em] text-accent uppercase lg:hidden">
+        Step {stepNumber}
       </span>
-      <h3 className="text-3xl leading-[1.08] tracking-[-0.04em] sm:text-4xl">
+      <h3
+        className={combineClassNames(
+          "font-serif text-2xl leading-tight tracking-[-0.015em] transition-colors duration-200 sm:text-3xl",
+          isActive
+            ? "text-foreground"
+            : "text-foreground/80",
+        )}
+      >
         {title}
       </h3>
-      <p className="max-w-[34rem] text-lg leading-relaxed text-muted-foreground">
+      <p className="max-w-[34rem] text-[0.9375rem] leading-relaxed text-muted-foreground">
         {text}
       </p>
-      <figure className="mt-2 grid gap-3 rounded-lg border bg-panel p-5 sm:p-6">
-        <figcaption className="font-mono text-xs text-muted-foreground">
+      <figure
+        className={combineClassNames(
+          "mt-1 grid gap-2 rounded-xl border p-4 transition-colors duration-200 sm:p-5",
+          isActive
+            ? "border-accent-border bg-accent-panel/60"
+            : "bg-panel",
+        )}
+      >
+        <figcaption className="font-mono text-[0.6875rem] text-muted-foreground">
           {exhibit.label}
         </figcaption>
         <p
           className={combineClassNames(
             exhibit.isCode
-              ? "font-mono text-sm leading-relaxed whitespace-pre-wrap"
-              : "text-xl leading-snug",
+              ? "font-mono text-xs leading-relaxed whitespace-pre-wrap"
+              : "text-base leading-snug",
             exhibit.isCrossedOut &&
               "text-muted-foreground line-through",
           )}
@@ -113,6 +213,6 @@ function JourneyStopItem({
           {exhibit.text}
         </p>
       </figure>
-    </li>
+    </motion.li>
   );
 }
