@@ -26,5 +26,14 @@ export class LocalEmailSender implements EmailSender {
       ),
       text,
     );
+    if (message.html) {
+      await writeFile(
+        path.join(
+          EMAIL_FOLDER,
+          `${encodeURIComponent(message.recipient)}.html`,
+        ),
+        message.html,
+      );
+    }
   }
 }

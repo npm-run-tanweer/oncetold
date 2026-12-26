@@ -25,6 +25,7 @@ export class ServerEmailSender implements EmailSender {
       to: message.recipient,
       subject: message.subject,
       text: message.text,
+      ...(message.html && { html: message.html }),
     });
   }
 }

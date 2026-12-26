@@ -31,6 +31,9 @@ export class BrevoEmailSender implements EmailSender {
         to: [{ email: message.recipient }],
         subject: message.subject,
         textContent: message.text,
+        ...(message.html && {
+          htmlContent: message.html,
+        }),
       }),
     });
     if (!response.ok) {

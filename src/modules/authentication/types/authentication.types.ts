@@ -13,6 +13,7 @@ export interface EmailMessage {
   recipient: string;
   subject: string;
   text: string;
+  html?: string;
 }
 
 export interface EmailSender {
