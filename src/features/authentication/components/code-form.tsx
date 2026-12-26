@@ -4,7 +4,7 @@ import { type SubmitEvent, useState } from "react";
 
 import { Button } from "@/components/user-interface/button";
 import { Field } from "@/components/user-interface/field";
-import { Input } from "@/components/user-interface/input";
+import { OtpInput } from "@/components/user-interface/otp-input";
 import { SIGN_IN_CODE_LENGTH } from "@/configuration/durations";
 
 /** Takes the code from the email. */
@@ -28,6 +28,7 @@ export function CodeForm({
   const [code, setCode] = useState("");
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
+    if (code.length < SIGN_IN_CODE_LENGTH) return;
     onSubmit(code);
   };
   return (
@@ -42,22 +43,21 @@ export function CodeForm({
         error={problem}
       >
         {(control) => (
-          <Input
-            {...control}
-            required
-            autoFocus
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern={`[0-9]{${SIGN_IN_CODE_LENGTH}}`}
-            maxLength={SIGN_IN_CODE_LENGTH}
-            className="h-14 font-mono text-2xl tracking-[0.35em]"
-            value={code}
-            onChange={(event) =>
-              setCode(
-                event.target.value.replaceAll(/\D/g, ""),
-              )
-            }
-          />
+          <div className="pt-1">
+            <OtpInput
+              length={SIGN_IN_CODE_LENGTH}
+              size="lg"
+              type="numbers"
+              autoFocus
+              disabled={isPending}
+              value={code}
+              onChange={setCode}
+              status={problem ? "error" : "idle"}
+              firstInputId={control.id}
+              ariaDescribedBy={control["aria-describedby"]}
+              ariaInvalid={control["aria-invalid"]}
+            />
+          </div>
         )}
       </Field>
       <Button
