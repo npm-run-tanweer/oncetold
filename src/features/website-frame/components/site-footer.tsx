@@ -40,7 +40,14 @@ const ASSISTANT_KEYS = Object.keys(
 ) as AssistantKey[];
 
 /** Scalable developer footer with wordmark and controls. */
-export function SiteFooter() {
+export function SiteFooter({
+  isSignedIn = false,
+}: {
+  isSignedIn?: boolean;
+}) {
+  const accountLink = isSignedIn
+    ? callsToAction.openDashboard
+    : callsToAction.signIn;
   return (
     <footer className="overflow-hidden border-t bg-panel/40">
       <div className="mx-auto max-w-[74rem] px-5 pt-14 sm:px-8 lg:px-10">
@@ -79,10 +86,10 @@ export function SiteFooter() {
                   {publicPages[key].name}
                 </FooterLink>
               ))}
-              <FooterLink
-                address={callsToAction.signIn.address}
-              >
-                {callsToAction.signIn.label}
+              <FooterLink address={accountLink.address}>
+                {isSignedIn
+                  ? callsToAction.openDashboard.shortLabel
+                  : callsToAction.signIn.label}
               </FooterLink>
             </FooterColumn>
             <FooterColumn

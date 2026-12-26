@@ -4,15 +4,13 @@ import {
   sectionTitleStyle,
   sectionWidthStyle,
 } from "@/components/page/section-styles";
-import { PrimaryButton } from "@/components/user-interface/primary-button";
 import { importTexts as importPageTexts } from "@/features/imports/content/import-texts";
-import { callsToAction } from "@/features/website-frame/content/frame-texts";
+import { AccountPrimaryButton } from "@/features/website-frame/components/account-link";
 
 import { importTexts } from "../content/how-it-works";
 
 /** How the first facts get in on the first day. */
 export function FirstImportSection() {
-  const { createAccount } = callsToAction;
   return (
     <section className="mt-20 border-y bg-panel py-16 sm:mt-28 sm:py-20">
       <div
@@ -28,12 +26,7 @@ export function FirstImportSection() {
           <p className="max-w-[30rem] text-[0.9375rem] leading-relaxed text-muted-foreground">
             {importTexts.text}
           </p>
-          <PrimaryButton
-            address={createAccount.address}
-            size="large"
-          >
-            {createAccount.label}
-          </PrimaryButton>
+          <AccountPrimaryButton size="large" />
         </div>
         <ol className="grid">
           {importTexts.steps.map(

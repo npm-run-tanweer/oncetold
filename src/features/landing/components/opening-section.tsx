@@ -15,14 +15,13 @@ import { useServiceDetails } from "@/browser/service-details";
 import { AssistantLogo } from "@/components/assistants/assistant-logo";
 import { HighlightedCode } from "@/components/code/highlighted-code";
 import { CopyButton } from "@/components/copy/copy-button";
-import { PrimaryButton } from "@/components/user-interface/primary-button";
 import {
   type AssistantKey,
   assistants,
 } from "@/configuration/assistants";
 import { publicPages } from "@/configuration/public-pages";
 import { websitePages } from "@/configuration/website-pages";
-import { callsToAction } from "@/features/website-frame/content/frame-texts";
+import { AccountPrimaryButton } from "@/features/website-frame/components/account-link";
 
 import { openingTexts } from "../content/opening";
 
@@ -53,7 +52,6 @@ const OPACITY_SPRING = {
  */
 export function OpeningSection() {
   const { addOn } = useServiceDetails();
-  const { createAccount } = callsToAction;
   const isStill = useReducedMotion();
 
   const rawX = useMotionValue(50);
@@ -207,12 +205,7 @@ export function OpeningSection() {
                 damping: 20,
               }}
             >
-              <PrimaryButton
-                address={createAccount.address}
-                size="large"
-              >
-                {createAccount.label}
-              </PrimaryButton>
+              <AccountPrimaryButton size="large" />
             </motion.div>
             {addOn ? (
               <OpeningCommand

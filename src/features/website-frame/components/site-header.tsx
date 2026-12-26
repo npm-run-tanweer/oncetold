@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { useIsSignedIn } from "@/browser/signed-in";
 import { ProductName } from "@/components/layout/product-name";
-import { PrimaryButton } from "@/components/user-interface/primary-button";
 import { publicPages } from "@/configuration/public-pages";
 
 import {
@@ -12,6 +12,7 @@ import {
   callsToAction,
   frameTexts,
 } from "../content/frame-texts";
+import { AccountPrimaryButton } from "./account-link";
 import { SiteMenu } from "./site-menu";
 
 const linkStyle =
@@ -20,6 +21,7 @@ const linkStyle =
 /** Always-expanded floating pill navigation bar. */
 export function SiteHeader() {
   const pathname = usePathname();
+  const isSignedIn = useIsSignedIn();
   return (
     <header className="pointer-events-none fixed inset-x-0 top-3.5 z-40 flex justify-center px-3">
       <div className="pointer-events-auto flex h-11 max-w-full items-center gap-1 rounded-full border bg-background/90 pr-1.5 pl-4 backdrop-blur-md">
@@ -53,19 +55,19 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-1 pl-2 md:pl-4">
-          <Link
-            href={callsToAction.signIn.address}
-            className={`${linkStyle} max-sm:hidden`}
-          >
-            {callsToAction.signIn.label}
-          </Link>
-          <PrimaryButton
-            address={callsToAction.createAccount.address}
+          {isSignedIn ? null : (
+            <Link
+              href={callsToAction.signIn.address}
+              className={`${linkStyle} max-sm:hidden`}
+            >
+              {callsToAction.signIn.label}
+            </Link>
+          )}
+          <AccountPrimaryButton
             size="small"
+            isShort
             className="rounded-full"
-          >
-            {callsToAction.createAccount.shortLabel}
-          </PrimaryButton>
+          />
           <SiteMenu />
         </div>
       </div>

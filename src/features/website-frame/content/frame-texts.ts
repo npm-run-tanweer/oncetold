@@ -10,6 +10,11 @@ export const callsToAction = {
     label: "Sign in",
     address: websitePages.signIn,
   },
+  openDashboard: {
+    label: "Open dashboard",
+    shortLabel: "Dashboard",
+    address: websitePages.home,
+  },
 } as const;
 
 export const frameTexts = {

@@ -7,10 +7,10 @@ import { usePathname } from "next/navigation";
 import { Dialog } from "radix-ui";
 import { useEffect, useState } from "react";
 
+import { useIsSignedIn } from "@/browser/signed-in";
 import { ChangingIcon } from "@/components/icons/changing-icon";
 import { ProductName } from "@/components/layout/product-name";
 import { ThemeSwitch } from "@/components/theme/theme-switch";
-import { PrimaryButton } from "@/components/user-interface/primary-button";
 import {
   MENU_PAGES,
   type MenuPageKey,
@@ -21,6 +21,7 @@ import {
   callsToAction,
   frameTexts,
 } from "../content/frame-texts";
+import { AccountPrimaryButton } from "./account-link";
 
 const PANEL_CURVE = [0.77, 0, 0.175, 1] as const;
 const LINK_CURVE = [0.23, 1, 0.32, 1] as const;
@@ -51,6 +52,7 @@ const PAGE_NOTES: Record<MenuPageKey, string> = {
 export function SiteMenu() {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
+  const isSignedIn = useIsSignedIn();
   const [shownPage, setShownPage] = useState<MenuPageKey>(
     () => findMenuPage(pathname),
   );
@@ -123,21 +125,18 @@ export function SiteMenu() {
                 </div>
                 <div className="mx-auto grid min-h-0 w-full max-w-[74rem] flex-1 content-between gap-6 overflow-y-auto overscroll-contain px-5 pt-6 pb-8 sm:px-8 lg:grid-cols-[1fr_auto_1fr] lg:grid-rows-[1fr_auto] lg:px-10">
                   <div className="hidden content-start justify-items-start gap-4 pt-2 lg:grid">
-                    <PrimaryButton
-                      address={
-                        callsToAction.createAccount.address
-                      }
+                    <AccountPrimaryButton
                       onClick={() => setIsOpen(false)}
-                    >
-                      {callsToAction.createAccount.label}
-                    </PrimaryButton>
-                    <Link
-                      href={callsToAction.signIn.address}
-                      onClick={() => setIsOpen(false)}
-                      className="rounded-md text-sm text-muted-foreground hover:text-foreground"
-                    >
-                      {callsToAction.signIn.label}
-                    </Link>
+                    />
+                    {isSignedIn ? null : (
+                      <Link
+                        href={callsToAction.signIn.address}
+                        onClick={() => setIsOpen(false)}
+                        className="rounded-md text-sm text-muted-foreground hover:text-foreground"
+                      >
+                        {callsToAction.signIn.label}
+                      </Link>
+                    )}
                   </div>
                   <nav
                     aria-label={frameTexts.menuNavigation}
@@ -183,15 +182,9 @@ export function SiteMenu() {
                       {frameTexts.independence}
                     </p>
                     <div className="flex flex-1 items-center justify-between gap-3 sm:hidden">
-                      <PrimaryButton
-                        address={
-                          callsToAction.createAccount
-                            .address
-                        }
+                      <AccountPrimaryButton
                         onClick={() => setIsOpen(false)}
-                      >
-                        {callsToAction.createAccount.label}
-                      </PrimaryButton>
+                      />
                     </div>
                     <ThemeSwitch />
                   </div>

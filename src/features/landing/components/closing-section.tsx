@@ -8,7 +8,7 @@ import {
   assistants,
 } from "@/configuration/assistants";
 import { publicPages } from "@/configuration/public-pages";
-import { callsToAction } from "@/features/website-frame/content/frame-texts";
+import { AccountActionLink } from "@/features/website-frame/components/account-link";
 
 import { closingTexts } from "../content/closing";
 
@@ -47,12 +47,7 @@ export function ClosingSection() {
               {closingTexts.text}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <Link
-                href={callsToAction.createAccount.address}
-                className="inline-flex h-10 items-center justify-center rounded-full bg-accent px-5 text-sm text-accent-foreground transition-[background-color,transform] duration-150 hover:bg-accent/90 active:scale-[0.98] dark:bg-[#f4f1ec] dark:text-[#090807] dark:hover:bg-white"
-              >
-                {callsToAction.createAccount.label}
-              </Link>
+              <AccountActionLink className="inline-flex h-10 items-center justify-center rounded-full bg-accent px-5 text-sm text-accent-foreground transition-[background-color,transform] duration-150 hover:bg-accent/90 active:scale-[0.98] dark:bg-[#f4f1ec] dark:text-[#090807] dark:hover:bg-white" />
               <Link
                 href={publicPages.documentation.address}
                 className="inline-flex h-10 items-center justify-center rounded-full border border-border-strong/50 bg-background/60 px-4 text-sm text-foreground backdrop-blur-sm transition-colors duration-150 hover:border-foreground/50 hover:bg-background/80 dark:border-white/20 dark:bg-black/25 dark:hover:border-white/40 dark:hover:bg-black/40"
